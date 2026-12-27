@@ -1,0 +1,47 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout
+  title="404 — Página não encontrada — Matheus Kennedy"
+  description="A página solicitada não foi encontrada na Central de Projetos de Matheus Kennedy."
+>
+  <section class="error-page fiducial-box" aria-labelledby="tit-404">
+    <div class="eyebrow">Erro 404 · Rota não encontrada</div>
+    <h1 id="tit-404">404 — Página não encontrada</h1>
+    <p class="error-desc">
+      O endereço que você tentou abrir não existe ou foi movido. Use os atalhos abaixo para voltar à página inicial ou ir direto à lista de projetos e simuladores.
+    </p>
+    <div class="actions">
+      <a class="btn btn-primary" href="/">← Voltar para o início</a>
+      <a class="btn" href="/#todos">Ver todos os projetos</a>
+      <a class="btn" href="/#seminarios">Simuladores de seminários</a>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .error-page {
+    margin: 56px auto 12px;
+    max-width: 680px;
+    padding: 36px 32px;
+    border: 1px solid var(--rule-strong);
+    background: var(--surface);
+  }
+  .error-page h1 {
+    font-family: var(--font-mono);
+    font-size: clamp(1.5rem, 3.4vw, 2.2rem);
+    letter-spacing: -0.025em;
+  }
+  .error-desc {
+    margin: 14px 0 22px;
+    color: var(--ink-muted);
+    font-size: 0.98rem;
+    max-width: 56ch;
+  }
+  @media (max-width: 560px) {
+    .error-page {
+      margin-top: 32px;
+      padding: 24px 18px;
+    }
+  }
+</style>

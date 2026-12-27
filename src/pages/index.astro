@@ -1,0 +1,359 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import DownloadActions from '../components/DownloadActions.astro';
+
+const allProjetos = (await getCollection('projetos')).sort((a, b) => a.data.ordem - b.data.ordem);
+const principais = allProjetos.filter((p) => p.data.categoria === 'principal');
+const destaquesProntos = principais.filter((p) => p.data.estado === 'pronto');
+const destaquesAndamento = principais.filter((p) => p.data.estado === 'em-andamento');
+const seminarios = allProjetos.filter((p) => p.data.categoria === 'seminario');
+
+const filterOrder = [
+  'Python',
+  'Streamlit',
+  'HTML5 / Canvas',
+  'Rust / Tauri',
+  'React / TypeScript',
+  'Godot / GDScript',
+  'OpenCV',
+  'LaTeX',
+  'SciPy',
+];
+
+const filtrosDisponiveis = filterOrder
+  .map((label) => ({
+    label,
+    slug: label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+    count: allProjetos.filter((p) => p.data.filtros.includes(label)).length,
+  }))
+  .filter((f) => f.count > 0);
+---
+<BaseLayout
+  title="Matheus Kennedy — Central de Projetos"
+  description="Central pessoal de projetos de Matheus Kennedy (Licenciatura em Física, FCT/UNESP). Explicações claras, como cada projeto funciona e download facilitado."
+>
+  <header class="masthead">
+    <div>
+      <div class="eyebrow">Central Pessoal de Projetos · MKDV13</div>
+      <h1>Matheus Kennedy</h1>
+      <p class="lead">
+        Estudo <strong>Licenciatura em Física na FCT/UNESP</strong> (final do 4º semestre, Presidente Prudente).
+        Faço estes projetos por hobby com <em>vibe coding</em>, quando aparece algum problema real de estudo, análise de dados ou aula.
+        Criei este site para reunir tudo em um só lugar, explicar sem enrolação como cada programa funciona e facilitar o download direto, sem você precisar ler o README no GitHub.
+      </p>
+    </div>
+
+    <aside class="contact-sheet fiducial-box" aria-label="Contatos e perfis">
+      <div class="contact-sheet-head">
+        <span>Ficha de Contato</span>
+        <span>FCT/UNESP · PP</span>
+      </div>
+      <ul class="contact-list">
+        <li>
+          <span class="contact-key">GitHub</span>
+          <span class="contact-val">
+            <a href="https://github.com/MKDV13" target="_blank" rel="noopener noreferrer">@MKDV13 ↗</a>
+          </span>
+        </li>
+        <li>
+          <span class="contact-key">E-mail</span>
+          <span class="contact-val">
+            <a href="mailto:matheus.kennedy@unesp.br">matheus.kennedy@unesp.br</a>
+            <button
+              type="button"
+              class="copy-btn"
+              data-copy="matheus.kennedy@unesp.br"
+              aria-label="Copiar e-mail matheus.kennedy@unesp.br"
+            >
+              copiar
+            </button>
+          </span>
+        </li>
+        <li>
+          <span class="contact-key">Lattes</span>
+          <span class="contact-val">
+            <a href="https://lattes.cnpq.br/1755976385496526" target="_blank" rel="noopener noreferrer">1755976385496526 ↗</a>
+          </span>
+        </li>
+      </ul>
+    </aside>
+  </header>
+
+  <nav class="quick-nav" aria-label="Seções da página inicial">
+    <a href="#principais">01 / Projetos principais</a>
+    <a href="#todos">02 / Todos os projetos e filtro</a>
+    <a href="#seminarios">03 / Simuladores de seminários</a>
+    <a href="#contato">04 / Contato</a>
+  </nav>
+
+  <!-- 01 · PROJETOS PRINCIPAIS -->
+  <section class="section" id="principais" aria-labelledby="tit-principais">
+    <div class="section-head">
+      <h2 id="tit-principais"><span class="sec-num">01</span>Projetos principais</h2>
+      <span class="section-note">Ferramentas de estudo, análise de dados e desktop</span>
+    </div>
+
+    {destaquesProntos.map((proj, index) => {
+      const d = proj.data;
+      const isRev = index % 2 === 1;
+      return (
+        <article class={`datasheet fiducial-box ${isRev ? 'datasheet-rev' : ''}`}>
+          {isRev && (
+            <figure class="ds-media">
+              <a class="media-frame" href={`/projetos/${proj.id}/`}>
+                <img src={d.capturaPrincipal.src} alt={d.capturaPrincipal.alt} loading="eager" />
+              </a>
+              <figcaption class="media-caption">
+                <span>FIG. 0{d.ordem} — {d.titulo}</span>
+                <span>{d.versao ? `v${d.versao.replace(/^v/, '')}` : d.branchPadrao}</span>
+              </figcaption>
+            </figure>
+          )}
+
+          <div class="ds-body">
+            <div>
+              <div class="ds-meta">
+                <span class="ds-id">PROJETO 0{d.ordem} · {d.tipo}</span>
+                <span class="badge badge-ok">{d.estadoRotulo}</span>
+              </div>
+              <h3 class="ds-title">
+                <a href={`/projetos/${proj.id}/`}>{d.titulo}</a>
+              </h3>
+              <p class="ds-sub">{d.subtitulo}</p>
+              <p class="ds-desc">{d.resumo}</p>
+              <div class="tag-row">
+                {d.tecnologias.slice(0, 6).map((t) => (
+                  <span class="tag">{t}</span>
+                ))}
+              </div>
+            </div>
+
+            <DownloadActions
+              publico={d.publico}
+              repoUrl={d.repoUrl}
+              branchPadrao={d.branchPadrao}
+              releaseTag={d.releaseTag}
+              releaseUrl={d.releaseUrl}
+              releaseAssetUrl={d.releaseAssetUrl}
+              releaseAssetNome={d.releaseAssetNome}
+              releaseAssetTamanho={d.releaseAssetTamanho}
+              downloadZipUrl={d.downloadZipUrl}
+              downloadZipRotulo={d.downloadZipRotulo}
+              downloadExtraUrl={d.downloadExtraUrl}
+              downloadExtraRotulo={d.downloadExtraRotulo}
+              avisoDownload={d.avisoDownload}
+              mostrarLinkPagina={`/projetos/${proj.id}/`}
+            />
+          </div>
+
+          {!isRev && (
+            <figure class="ds-media">
+              <a class="media-frame" href={`/projetos/${proj.id}/`}>
+                <img src={d.capturaPrincipal.src} alt={d.capturaPrincipal.alt} loading="eager" />
+              </a>
+              <figcaption class="media-caption">
+                <span>FIG. 0{d.ordem} — {d.titulo}</span>
+                <span>{d.versao ? `v${d.versao.replace(/^v/, '')}` : d.branchPadrao}</span>
+              </figcaption>
+            </figure>
+          )}
+        </article>
+      );
+    })}
+
+    <div class="wip-pair">
+      {destaquesAndamento.map((proj) => {
+        const d = proj.data;
+        return (
+          <article class="wip-sheet">
+            <div>
+              <div class="ds-meta">
+                <span class="ds-id">PROJETO 0{d.ordem} · {d.tipo}</span>
+                <span class="badge badge-wip">{d.estadoRotulo}</span>
+              </div>
+              <h3><a href={`/projetos/${proj.id}/`}>{d.titulo}</a></h3>
+              <p>{d.resumo}</p>
+              <a class="wip-thumb" href={`/projetos/${proj.id}/`}>
+                <img src={d.capturaPrincipal.src} alt={d.capturaPrincipal.alt} loading="lazy" />
+              </a>
+              <div class="tag-row">
+                {d.tecnologias.slice(0, 5).map((t) => (
+                  <span class="tag">{t}</span>
+                ))}
+              </div>
+            </div>
+
+            <div class="wip-foot">
+              <DownloadActions
+                publico={d.publico}
+                repoUrl={d.repoUrl}
+                branchPadrao={d.branchPadrao}
+                downloadZipUrl={d.downloadZipUrl}
+                downloadZipRotulo={d.downloadZipRotulo}
+                compacto={true}
+                mostrarLinkPagina={`/projetos/${proj.id}/`}
+              />
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </section>
+
+  <!-- 02 · TODOS OS PROJETOS + FILTRO POR TECNOLOGIA -->
+  <section class="section" id="todos" aria-labelledby="tit-todos">
+    <div class="section-head">
+      <h2 id="tit-todos"><span class="sec-num">02</span>Todos os projetos &amp; filtro por tecnologia</h2>
+      <span class="section-note">Filtre por linguagem ou ferramenta para achar rápido</span>
+    </div>
+
+    <div class="filter-bar" role="group" aria-label="Filtrar projetos por tecnologia">
+      <button type="button" class="filter-chip" data-filter="todos" aria-pressed="true">
+        Todos ({allProjetos.length})
+      </button>
+      {filtrosDisponiveis.map((f) => (
+        <button type="button" class="filter-chip" data-filter={f.slug} aria-pressed="false">
+          {f.label} ({f.count})
+        </button>
+      ))}
+      <span class="filter-count" id="filterCount" aria-live="polite">
+        Mostrando {allProjetos.length} de {allProjetos.length}
+      </span>
+    </div>
+
+    <div class="table-wrap">
+      <table class="index-table">
+        <thead>
+          <tr>
+            <th>Projeto</th>
+            <th>O que faz</th>
+            <th>Tecnologias</th>
+            <th>Estado</th>
+            <th>Acesso rápido</th>
+          </tr>
+        </thead>
+        <tbody id="projectRows">
+          {allProjetos.map((proj) => {
+            const d = proj.data;
+            const filterSlugs = d.filtros
+              .map((label) => label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''))
+              .join(' ');
+            const primaryDownloadUrl = d.publico
+              ? (d.releaseAssetUrl ?? d.downloadZipUrl ?? (d.repoUrl ? `${d.repoUrl}/archive/refs/heads/${d.branchPadrao}.zip` : undefined))
+              : undefined;
+            const primaryDownloadText = d.releaseAssetUrl
+              ? `↓ ${d.releaseAssetNome ?? d.releaseTag ?? 'baixar'}`
+              : d.releaseTag
+                ? `↓ ${d.releaseTag} (.zip)`
+                : `↓ .zip (${d.branchPadrao})`;
+
+            return (
+              <tr data-tags={filterSlugs}>
+                <td>
+                  <a class="proj-name" href={`/projetos/${proj.id}/`}>{d.titulo}</a>
+                  <span class="proj-cat">{d.categoria === 'principal' ? 'Principal' : 'Seminário'} · {d.tipo}</span>
+                </td>
+                <td>{d.resumo}</td>
+                <td class="mono" style="font-size:0.77rem;">{d.tecnologias.slice(0, 4).join(', ')}</td>
+                <td>
+                  <span class={`badge ${d.estado === 'pronto' ? 'badge-ok' : 'badge-wip'}`}>
+                    {d.versao ? d.versao : d.estado === 'pronto' ? 'Pronto' : 'Em andamento'}
+                  </span>
+                </td>
+                <td>
+                  <div class="tbl-actions">
+                    <a class="tbl-action" href={`/projetos/${proj.id}/`}>Detalhes →</a>
+                    {d.demoUrl && (
+                      <a class="tbl-action" href={d.demoUrl} target="_blank" rel="noopener noreferrer">▶ Testar demo</a>
+                    )}
+                    {d.publico && primaryDownloadUrl ? (
+                      <a class="tbl-action" href={primaryDownloadUrl} target="_blank" rel="noopener noreferrer">{primaryDownloadText}</a>
+                    ) : (
+                      <span class="mono" style="font-size:0.71rem;color:var(--ink-soft);">privado</span>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 03 · SIMULADORES DE SEMINÁRIOS (DESTAQUE MENOR) -->
+  <section class="section" id="seminarios" aria-labelledby="tit-seminarios">
+    <div class="section-head">
+      <h2 id="tit-seminarios"><span class="sec-num">03</span>Simuladores de seminários</h2>
+      <span class="section-note">Arquivos HTML únicos e offline feitos para disciplinas da FCT/UNESP</span>
+    </div>
+
+    <div class="seminars-grid">
+      {seminarios.map((proj) => {
+        const d = proj.data;
+        return (
+          <article class="seminar-card">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="badge badge-neutral">{d.contexto ?? d.tipo}</span>
+                {d.versao && <span class="mono" style="font-size:0.72rem;color:var(--ink-soft);">{d.versao} · HTML único</span>}
+              </div>
+              <h3><a href={`/projetos/${proj.id}/`}>{d.titulo}</a></h3>
+              <p>{d.resumo}</p>
+            </div>
+
+            <a class="seminar-thumb" href={`/projetos/${proj.id}/`}>
+              <img src={d.capturaPrincipal.src} alt={d.capturaPrincipal.alt} loading="lazy" />
+            </a>
+
+            {d.coautoria && (
+              <div class="credit-note">{d.coautoria}</div>
+            )}
+
+            <DownloadActions
+              publico={d.publico}
+              repoUrl={d.repoUrl}
+              branchPadrao={d.branchPadrao}
+              releaseTag={d.releaseTag}
+              releaseUrl={d.releaseUrl}
+              downloadZipUrl={d.downloadZipUrl}
+              downloadZipRotulo={d.downloadZipRotulo}
+              downloadExtraUrl={d.downloadExtraUrl}
+              downloadExtraRotulo={d.downloadExtraRotulo}
+              demoUrl={d.demoUrl}
+              compacto={true}
+              mostrarLinkPagina={`/projetos/${proj.id}/`}
+            />
+          </article>
+        );
+      })}
+    </div>
+  </section>
+
+  <script is:inline>
+    (function () {
+      var chips = Array.prototype.slice.call(document.querySelectorAll('.filter-chip'));
+      var rows = Array.prototype.slice.call(document.querySelectorAll('#projectRows tr'));
+      var countEl = document.getElementById('filterCount');
+      if (!chips.length || !rows.length || !countEl) return;
+
+      chips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var filter = chip.getAttribute('data-filter');
+          chips.forEach(function (c) {
+            c.setAttribute('aria-pressed', String(c === chip));
+          });
+          var visible = 0;
+          rows.forEach(function (row) {
+            var tags = (row.getAttribute('data-tags') || '').split(/\s+/);
+            var show = filter === 'todos' || tags.indexOf(filter) !== -1;
+            row.hidden = !show;
+            if (show) visible += 1;
+          });
+          countEl.textContent = 'Mostrando ' + visible + ' de ' + rows.length;
+        });
+      });
+    })();
+  </script>
+</BaseLayout>

@@ -1,0 +1,101 @@
+---
+interface Props {
+  publico: boolean;
+  repoUrl?: string;
+  branchPadrao?: string;
+  releaseTag?: string;
+  releaseUrl?: string;
+  releaseAssetUrl?: string;
+  releaseAssetNome?: string;
+  releaseAssetTamanho?: string;
+  downloadZipUrl?: string;
+  downloadZipRotulo?: string;
+  downloadExtraUrl?: string;
+  downloadExtraRotulo?: string;
+  avisoDownload?: string;
+  demoUrl?: string;
+  demoOnlineUrl?: string;
+  compacto?: boolean;
+  mostrarLinkPagina?: string;
+}
+
+const {
+  publico,
+  repoUrl,
+  branchPadrao = 'main',
+  releaseTag,
+  releaseUrl,
+  releaseAssetUrl,
+  releaseAssetNome,
+  releaseAssetTamanho,
+  downloadZipUrl,
+  downloadZipRotulo,
+  downloadExtraUrl,
+  downloadExtraRotulo,
+  avisoDownload,
+  demoUrl,
+  demoOnlineUrl,
+  compacto = false,
+  mostrarLinkPagina,
+} = Astro.props;
+
+const fallbackZip = publico && repoUrl ? `${repoUrl}/archive/refs/heads/${branchPadrao}.zip` : undefined;
+const effectiveZipUrl = publico ? (downloadZipUrl ?? fallbackZip) : undefined;
+const effectivePrimaryDownloadUrl = publico ? (releaseAssetUrl ?? effectiveZipUrl) : undefined;
+const effectivePrimaryLabel = releaseAssetUrl
+  ? `↓ Baixar ${releaseAssetNome ?? releaseTag ?? 'release'}${releaseAssetTamanho ? ` (${releaseAssetTamanho})` : ''}`
+  : downloadZipRotulo ?? (releaseTag ? `↓ Baixar ${releaseTag} (.zip)` : `↓ Baixar .zip (${branchPadrao})`);
+---
+<div class="download-actions-wrap">
+  <div class="actions">
+    {demoUrl && (
+      <a class={`btn btn-demo ${compacto ? 'btn-sm' : ''}`} href={demoUrl} target="_blank" rel="noopener noreferrer">
+        ▶ Testar no navegador
+      </a>
+    )}
+
+    {publico && effectivePrimaryDownloadUrl && (
+      <a class={`btn btn-primary ${compacto ? 'btn-sm' : ''}`} href={effectivePrimaryDownloadUrl} target="_blank" rel="noopener noreferrer">
+        {effectivePrimaryLabel}
+      </a>
+    )}
+
+    {publico && releaseAssetUrl && releaseUrl && !compacto && (
+      <a class="btn" href={releaseUrl} target="_blank" rel="noopener noreferrer">
+        Ver release {releaseTag} ↗
+      </a>
+    )}
+
+    {publico && downloadExtraUrl && downloadExtraRotulo && (
+      <a class={`btn ${compacto ? 'btn-sm' : ''}`} href={downloadExtraUrl} download>
+        {downloadExtraRotulo}
+      </a>
+    )}
+
+    {publico && demoOnlineUrl && !compacto && (
+      <a class="btn" href={demoOnlineUrl} target="_blank" rel="noopener noreferrer">
+        GitHub Pages ↗
+      </a>
+    )}
+
+    {publico && repoUrl && !compacto && (
+      <a class="btn" href={repoUrl} target="_blank" rel="noopener noreferrer">
+        Repositório GitHub ↗
+      </a>
+    )}
+
+    {!publico && (
+      <span class="badge badge-priv">Repositório privado no momento</span>
+    )}
+
+    {mostrarLinkPagina && (
+      <a class={`btn ${compacto ? 'btn-sm' : 'btn-quiet'}`} href={mostrarLinkPagina}>
+        Como funciona →
+      </a>
+    )}
+  </div>
+
+  {publico && avisoDownload && !compacto && (
+    <p class="download-note">{avisoDownload}</p>
+  )}
+</div>

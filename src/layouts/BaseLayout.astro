@@ -1,0 +1,165 @@
+---
+import 'katex/dist/katex.min.css';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+---
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+    <script is:inline>
+      (function () {
+        try {
+          var saved = localStorage.getItem('mk-tema');
+          if (saved === 'light' || saved === 'dark') {
+            document.documentElement.setAttribute('data-theme', saved);
+          } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.setAttribute('data-theme', 'dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#conteudo">Pular para o conteúdo principal</a>
+
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="brand-link" href="/">
+          <span class="brand-mark" aria-hidden="true">MK</span>
+          <span>Matheus Kennedy</span>
+        </a>
+        <div class="header-right">
+          <nav class="header-nav" aria-label="Navegação principal">
+            <a href="/#principais">Principais</a>
+            <a href="/#todos">Todos</a>
+            <a href="/#seminarios">Seminários</a>
+            <a href="/#contato">Contato</a>
+          </nav>
+          <button
+            type="button"
+            class="theme-btn"
+            id="themeToggle"
+            aria-pressed="false"
+            aria-label="Alternar entre tema claro e escuro"
+          >
+            <span id="themeIcon" aria-hidden="true">◐</span>
+            <span id="themeText">Escuro</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="shell" id="conteudo" tabindex="-1">
+      <slot />
+    </main>
+
+    <footer class="site-footer-wrap" id="contato">
+      <div class="shell shell-footer">
+        <div class="site-footer">
+          <div>Matheus Kennedy · Licenciatura em Física · FCT/UNESP (Presidente Prudente)</div>
+          <div class="footer-links">
+            <a href="https://github.com/MKDV13" target="_blank" rel="noopener noreferrer">GitHub @MKDV13</a>
+            <a href="mailto:matheus.kennedy@unesp.br">matheus.kennedy@unesp.br</a>
+            <a href="https://lattes.cnpq.br/1755976385496526" target="_blank" rel="noopener noreferrer">Lattes 1755976385496526</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script is:inline>
+      (function () {
+        var html = document.documentElement;
+        var themeBtn = document.getElementById('themeToggle');
+        var themeText = document.getElementById('themeText');
+        function syncTheme() {
+          var isDark = html.getAttribute('data-theme') === 'dark';
+          if (themeBtn) {
+            themeBtn.setAttribute('aria-pressed', String(isDark));
+            themeBtn.setAttribute('aria-label', isDark ? 'Mudar para tema claro' : 'Mudar para tema escuro');
+          }
+          if (themeText) {
+            themeText.textContent = isDark ? 'Claro' : 'Escuro';
+          }
+        }
+        syncTheme();
+        if (themeBtn) {
+          themeBtn.addEventListener('click', function () {
+            var next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            html.classList.add('theme-switching');
+            html.setAttribute('data-theme', next);
+            void html.offsetHeight;
+            try { localStorage.setItem('mk-tema', next); } catch (e) {}
+            syncTheme();
+            requestAnimationFrame(function () {
+              requestAnimationFrame(function () {
+                html.classList.remove('theme-switching');
+              });
+            });
+          });
+        }
+
+        var toast = document.getElementById('toast');
+        var timer;
+        window.__mkToast = function (msg) {
+          if (!toast) return;
+          toast.textContent = msg;
+          toast.classList.add('show');
+          clearTimeout(timer);
+          timer = setTimeout(function () { toast.classList.remove('show'); }, 2200);
+        };
+
+        function fallbackCopy(text) {
+          try {
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.top = '-9999px';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            ta.setSelectionRange(0, text.length);
+            var ok = document.execCommand && document.execCommand('copy');
+            document.body.removeChild(ta);
+            return Boolean(ok);
+          } catch (e) {
+            return false;
+          }
+        }
+
+        window.__mkCopyText = function (text) {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            return navigator.clipboard.writeText(text).then(function () {
+              return true;
+            }).catch(function () {
+              return fallbackCopy(text);
+            });
+          }
+          return Promise.resolve(fallbackCopy(text));
+        };
+
+        document.addEventListener('click', function (ev) {
+          var btn = ev.target && ev.target.closest ? ev.target.closest('[data-copy]') : null;
+          if (!btn) return;
+          var value = btn.getAttribute('data-copy');
+          if (!value) return;
+          window.__mkCopyText(value).then(function (ok) {
+            window.__mkToast(ok ? 'Copiado: ' + value : 'Não foi possível copiar: ' + value);
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>
