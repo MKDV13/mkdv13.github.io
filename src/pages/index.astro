@@ -248,7 +248,8 @@ const filtrosDisponiveis = filterOrder
       </span>
     </div>
 
-    <div class="table-wrap">
+    <p class="table-hint table-hint-wide">Deslize horizontalmente ou use as setas do teclado para ver todas as colunas.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Tabela completa de projetos">
       <table class="index-table">
         <thead>
           <tr>
@@ -372,22 +373,47 @@ const filtrosDisponiveis = filterOrder
       var countEl = document.getElementById('filterCount');
       if (!chips.length || !rows.length || !countEl) return;
 
+      var validFilters = chips.map(function (c) { return c.getAttribute('data-filter'); });
+
+      function applyFilter(filter, updateUrl) {
+        var active = validFilters.indexOf(filter) !== -1 ? filter : 'todos';
+        chips.forEach(function (c) {
+          c.setAttribute('aria-pressed', String(c.getAttribute('data-filter') === active));
+        });
+        var visible = 0;
+        rows.forEach(function (row) {
+          var tags = (row.getAttribute('data-tags') || '').split(/\s+/);
+          var show = active === 'todos' || tags.indexOf(active) !== -1;
+          row.hidden = !show;
+          if (show) visible += 1;
+        });
+        countEl.textContent = 'Mostrando ' + visible + ' de ' + rows.length;
+
+        if (updateUrl && window.history && window.history.replaceState) {
+          var url = new URL(window.location.href);
+          if (active === 'todos') {
+            url.searchParams.delete('tech');
+          } else {
+            url.searchParams.set('tech', active);
+          }
+          window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+        }
+      }
+
+      function syncFromUrl() {
+        var param = new URLSearchParams(window.location.search).get('tech');
+        applyFilter(param || 'todos', false);
+      }
+
       chips.forEach(function (chip) {
         chip.addEventListener('click', function () {
-          var filter = chip.getAttribute('data-filter');
-          chips.forEach(function (c) {
-            c.setAttribute('aria-pressed', String(c === chip));
-          });
-          var visible = 0;
-          rows.forEach(function (row) {
-            var tags = (row.getAttribute('data-tags') || '').split(/\s+/);
-            var show = filter === 'todos' || tags.indexOf(filter) !== -1;
-            row.hidden = !show;
-            if (show) visible += 1;
-          });
-          countEl.textContent = 'Mostrando ' + visible + ' de ' + rows.length;
+          applyFilter(chip.getAttribute('data-filter'), true);
         });
       });
+
+      syncFromUrl();
+      window.addEventListener('pageshow', syncFromUrl);
+      window.addEventListener('popstate', syncFromUrl);
     })();
   </script>
 </BaseLayout>

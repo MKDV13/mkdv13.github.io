@@ -42,9 +42,12 @@ const {
 const fallbackZip = publico && repoUrl ? `${repoUrl}/archive/refs/heads/${branchPadrao}.zip` : undefined;
 const effectiveZipUrl = publico ? (downloadZipUrl ?? fallbackZip) : undefined;
 const effectivePrimaryDownloadUrl = publico ? (releaseAssetUrl ?? effectiveZipUrl) : undefined;
+const rawZipLabel = downloadZipRotulo
+  ? (downloadZipRotulo.trim().startsWith('↓') ? downloadZipRotulo.trim() : `↓ ${downloadZipRotulo.trim()}`)
+  : (releaseTag ? `↓ Baixar ${releaseTag} (.zip)` : `↓ Baixar .zip (${branchPadrao})`);
 const effectivePrimaryLabel = releaseAssetUrl
   ? `↓ Baixar ${releaseAssetNome ?? releaseTag ?? 'release'}${releaseAssetTamanho ? ` (${releaseAssetTamanho})` : ''}`
-  : downloadZipRotulo ?? (releaseTag ? `↓ Baixar ${releaseTag} (.zip)` : `↓ Baixar .zip (${branchPadrao})`);
+  : rawZipLabel;
 ---
 <div class="download-actions-wrap">
   <div class="actions">
