@@ -30,8 +30,8 @@ filtros:
   - "HTML5 / Canvas"
 capturaPrincipal:
   src: "/images/projetos/simulador-gnomon-2d.png"
-  alt: "Simulador de Gnômon na visão Prancha 2D em tema escuro, exibindo círculos concêntricos do Método Indiano, Linha Meridiana Norte-Sul e bússola sobreposta com declinação magnética de -20,8 graus Oeste em Presidente Prudente"
-  legenda: "Prancha 2D com o Método Indiano completo (Etapa 5) e bússola sobreposta mostrando a declinação magnética de Presidente Prudente/SP em 2026 (−20,8° W)."
+  alt: "Simulador de Gnômon na visão Prancha 2D em tema escuro, exibindo círculos concêntricos do Método Indiano, Linha Meridiana Norte-Sul e bússola sobreposta com declinação magnética de -20,1 graus Oeste em Presidente Prudente"
+  legenda: "Prancha 2D com o Método Indiano completo (Etapa 5) e bússola sobreposta mostrando a declinação magnética de Presidente Prudente/SP em 2026 (−20,1° W)."
 galeria:
   - src: "/images/projetos/simulador-gnomon-3d.png"
     alt: "Domo Celeste 3D interativo do simulador de gnômon mostrando horizonte graduado, Zênite, arco solar diurno e raio luminoso até a ponta da haste"
@@ -68,17 +68,17 @@ O motor `window.GnomonPhysics` roda inteiro no navegador (arquivo único `index.
   S_{\text{med}} = H\operatorname{sen}\theta + \frac{H\cos\theta}{\tan h}, \qquad \text{erro} = \arctan\!\left(\frac{H}{S_{\text{med}}}\right) - h
   $$
 
-- **Declinação magnética e erro no relógio de sol:** aplica $\text{Az}_{\text{geo}} = \text{Az}_{\text{mag}} + \delta$ com deriva secular linear (`1950–2026`, ancorada no `WMM2025`) para 5 cidades de referência (`Pres. Prudente/SP`, `Salvador/BA`, `Rio Branco/AC`, `Macapá/AP` e `Lisboa`) mais coordenadas personalizadas. Sem corrigir os `−20,8° W` em Presidente Prudente, alinhar um relógio de sol apenas pela bússola gera erro de `≈ 1h23min` (`15°/h`).
+- **Declinação magnética e erro no relógio de sol:** aplica $\text{Az}_{\text{geo}} = \text{Az}_{\text{mag}} + \delta$ para 5 cidades de referência (`Pres. Prudente/SP`, `Salvador/BA`, `Rio Branco/AC`, `Macapá/AP` e `Lisboa`) mais coordenadas personalizadas. Na demonstração aqui do site, **Presidente Prudente** interpola linearmente entre pontos do **IGRF** (`1950: −9,0°`, `1975: −12,9°`, `2000: −16,6°`, `2026: −20,1°`, e `−0,11°/ano` após `2026`), alinhada à marca de `20,1° O` (`339,9°`) gravada na base física do kit 3D; as demais cidades usam deriva secular linear local (`WMM2025`). Sem corrigir os `−20,1° W` em Presidente Prudente, alinhar um relógio de sol apenas pela bússola gera erro de **cerca de `1h20min`** (`15°/h`).
 
 ## Recursos e divisão com o Kit 3D
 
 - **Prancha 2D + Método Indiano (`1 → 5`, tecla `M`):** construção guiada da Linha Meridiana Norte–Sul pelos círculos concêntricos (`R = 12, 15, 18 cm`), marcando `P₁` (manhã), `S_mín` (meio-dia), `P₂` (tarde), ponto médio e mediatriz.
 - **Domo Celeste 3D (`V`), 3 Estações e Analema 12h:** abóbada arrastável em Canvas 2D puro, inversão sazonal da sombra nos trópicos (`08/01` e `03/12` como passagens pelo Zênite em Presidente Prudente) e 5 missões **POE** (*Prever → Observar → Explicar*) com progresso em `localStorage`.
-- **Detalhe sobre a altura da haste:** o simulador abre com padrão `H = 15,0 cm` (ajustável de `10` a `30 cm`), enquanto a peça física `02_gnomon_vertical.stl` no pacote `kit_gnomon_fablab.zip` tem `104 mm` (`10,4 cm`). O pacote `.zip` inclui os arquivos `.STL` prontos para fatiar, os modelos `.STEP` editáveis e o script Python gerador paramétrico.
+- **Detalhe sobre a altura da haste:** o simulador abre com padrão `H = 15,0 cm` (ajustável de `10` a `30 cm`), enquanto a peça física `02_gnomon_vertical.stl` no pacote `kit_gnomon_fablab.zip` tem **`100 mm` (`10,0 cm`) de altura útil acima da base**. O pacote `.zip` inclui os arquivos `.STL` prontos para fatiar, os modelos `.STEP` editáveis e o script Python gerador paramétrico.
 
 ## Limites do modelo
 
-Todo modelo simplifica o pátio real: o simulador assume **horizonte plano ideal** (sem prédios ou árvores), **refração atmosférica média padrão (`-0,833°`)**, **taxa linear local de deriva magnética** entre 1950 e 2026 e **haste fina ideal**.
+Todo modelo simplifica o pátio real: o simulador assume **horizonte plano ideal** (sem prédios ou árvores), **refração atmosférica média padrão (`-0,833°`)**, **interpolação linear por trechos (IGRF) para Presidente Prudente** e **taxa linear local (WMM2025) para as demais cidades**, além de **haste fina ideal**.
 
 ## Como usar e rodar
 
@@ -89,6 +89,6 @@ Todo modelo simplifica o pátio real: o simulador assume **horizonte plano ideal
 
 ## Referências
 
-- **Efemérides solares:** Meeus, J. *Astronomical Algorithms* (Willmann-Bell); NOAA Global Monitoring Laboratory (*Solar Calculation Details*).
-- **Declinação magnética:** NOAA/NCEI & British Geological Survey (BGS) — *World Magnetic Model 2025 (WMM2025)*.
-- **Base Nacional Comum Curricular (BNCC):** habilidades `EM13CNT204`, `EM13CNT301` e `EM13CNT302`.
+- **Efemérides solares:** NOAA Global Monitoring Laboratory ([Solar Calculation Details](https://gml.noaa.gov/grad/solcalc/calcdetails.html)) e Meeus, J. *Astronomical Algorithms* (2ª ed., Willmann-Bell, 1998, ISBN `978-0943396613`).
+- **Declinação magnética:** NOAA/NCEI — [International Geomagnetic Reference Field (IGRF)](https://www.ncei.noaa.gov/products/international-geomagnetic-reference-field) e [World Magnetic Model 2025 (WMM2025)](https://www.ncei.noaa.gov/products/world-magnetic-model).
+- **Base Nacional Comum Curricular (BNCC):** [portal oficial do MEC](https://basenacionalcomum.mec.gov.br/) — habilidades `EM13CNT204`, `EM13CNT301` e `EM13CNT302`.

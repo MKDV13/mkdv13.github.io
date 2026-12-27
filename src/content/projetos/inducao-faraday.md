@@ -82,6 +82,5 @@ Não precisa instalar nada:
 
 ## Referências
 
-- **Base Nacional Comum Curricular (BNCC):** habilidade `EM13CNT107` (análise de fenômenos eletromagnéticos e conservação de energia no Ensino Médio).
-- **Estratégia pedagógica POE (*Predict–Observe–Explain*):** White, R.; Gunstone, R. *Probing Understanding*. Falmer Press (1992).
-- **Fundamentos físicos e numéricos:** Lei de indução de Faraday–Lenz aplicada ao solenoide finito e integração numérica clássica de **Runge-Kutta de 4ª ordem (RK4)** para o modo Freio Magnético.
+- **Base Nacional Comum Curricular (BNCC):** [portal oficial do MEC](https://basenacionalcomum.mec.gov.br/) — habilidade `EM13CNT107` (análise de fenômenos eletromagnéticos e conservação de energia no Ensino Médio).
+- **Estratégia pedagógica POE (*Predict–Observe–Explain*):** White, R.; Gunstone, R. *Probing Understanding*. Falmer Press (1992). [DOI: 10.4324/9780203761342](https://doi.org/10.4324/9780203761342).
