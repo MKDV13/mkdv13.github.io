@@ -1380,15 +1380,15 @@ html[data-theme="light"] .astro-code span[style*="color:#66707b" i] {
   background-size: 28px 100%, 28px 100%, 10px 100%, 10px 100%;
   background-attachment: local, local, scroll, scroll;
 }
-.prose table td:first-child code {
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
 .prose table {
   width: 100%;
+  min-width: 520px;
   border-collapse: collapse;
   font-size: 0.87rem;
   border: 1px solid var(--rule-strong);
+}
+.prose table td:first-child code {
+  white-space: nowrap;
 }
 .prose th,
 .prose td {
