@@ -11,6 +11,7 @@ estadoRotulo: "Pronto · v2.0"
 versao: "v2.0"
 branchPadrao: "main"
 publico: true
+hasMath: true
 repoUrl: "https://github.com/MKDV13/simulador-gnomon"
 downloadZipUrl: "https://github.com/MKDV13/simulador-gnomon/archive/refs/heads/main.zip"
 downloadZipRotulo: "Baixar projeto (.zip · main)"
@@ -29,17 +30,17 @@ tecnologias:
 filtros:
   - "HTML5 / Canvas"
 capturaPrincipal:
-  src: "/images/projetos/simulador-gnomon-2d.png"
+  src: "../../assets/projetos/simulador-gnomon-2d.png"
   alt: "Simulador de Gnômon na visão Prancha 2D em tema escuro, exibindo círculos concêntricos do Método Indiano, Linha Meridiana Norte-Sul e bússola sobreposta com declinação magnética de -20,1 graus Oeste em Presidente Prudente"
   legenda: "Prancha 2D com o Método Indiano completo (Etapa 5) e bússola sobreposta mostrando a declinação magnética de Presidente Prudente/SP em 2026 (−20,1° W)."
 galeria:
-  - src: "/images/projetos/simulador-gnomon-3d.png"
+  - src: "../../assets/projetos/simulador-gnomon-3d.png"
     alt: "Domo Celeste 3D interativo do simulador de gnômon mostrando horizonte graduado, Zênite, arco solar diurno e raio luminoso até a ponta da haste"
     legenda: "Domo Celeste 3D arrastável em Canvas 2D puro (tecla V), com céu dinâmico reagindo à altura solar."
-  - src: "/images/projetos/gnomon-aparato-completo.jpeg"
+  - src: "../../assets/projetos/gnomon-aparato-completo.jpeg"
     alt: "Fotografia do kit físico de gnômon impresso em 3D no FabLab da FCT/UNESP, exibindo base circular graduada, hastes e disco pinhole"
     legenda: "Kit Gnômon 3D físico projetado por Artur Novaes Gouveia e impresso no FabLab da FCT/UNESP (PLA/PETG não ferromagnético)."
-  - src: "/images/projetos/gnomon-base-bussola.jpeg"
+  - src: "../../assets/projetos/gnomon-base-bussola.jpeg"
     alt: "Fotografia da base circular giratória impressa em 3D com uma bússola encaixada no berço-guia"
     legenda: "Base circular graduada com berço-guia dedicado para alinhar a bússola escolar sem interferência metálica."
 esquema: "gnomon"

@@ -1,13 +1,27 @@
 ---
-import 'katex/dist/katex.min.css';
 import '../styles/global.css';
 
 interface Props {
   title: string;
   description: string;
+  hasMath?: boolean;
+  ogImage?: string;
+  ogType?: string;
+  noindex?: boolean;
 }
 
-const { title, description } = Astro.props;
+const {
+  title,
+  description,
+  hasMath = false,
+  ogImage = '/og-home.png',
+  ogType = 'website',
+  noindex = false,
+} = Astro.props;
+
+const siteBase = Astro.site ?? new URL('https://mkdv13.github.io');
+const canonicalUrl = new URL(Astro.url.pathname, siteBase).toString();
+const resolvedOgImage = new URL(ogImage, siteBase).toString();
 ---
 <!doctype html>
 <html lang="pt-BR" data-theme="light">
@@ -16,6 +30,24 @@ const { title, description } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <title>{title}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    {!noindex && <link rel="canonical" href={canonicalUrl} />}
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content="#F6F4EE" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0D1219" media="(prefers-color-scheme: dark)" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={resolvedOgImage} />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content="Matheus Kennedy — Central de Projetos" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={resolvedOgImage} />
+    {hasMath && <link rel="stylesheet" href="/vendor/katex/katex.min.css" />}
     <script is:inline>
       (function () {
         try {

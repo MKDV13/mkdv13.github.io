@@ -10,6 +10,7 @@ estadoRotulo: "Pronto · v1.0.0"
 versao: "v1.0.0"
 branchPadrao: "main"
 publico: true
+hasMath: true
 repoUrl: "https://github.com/MKDV13/lab-suite"
 releaseTag: "v1.0.0"
 releaseUrl: "https://github.com/MKDV13/lab-suite/releases/tag/v1.0.0"
@@ -30,11 +31,11 @@ filtros:
   - "SciPy"
 coautoria: "Módulo opcional da comunidade (community_addons/addon_egt_transferencia.py, análise de transistores EGTs) contribuído por Artur Novaes Gouveia (@oOmoringa)."
 capturaPrincipal:
-  src: "/images/projetos/lab-suite-eis-origin.png"
+  src: "../../assets/projetos/lab-suite-eis-origin.png"
   alt: "Diagrama de Nyquist com dados sintéticos de impedância gerado pelo núcleo EIS do lab-suite, com ticks internos, paleta Okabe-Ito e curvas de ajuste CNLS Randles-CPE"
   legenda: "Saída real gerada por core/eis_core.py usando espectro sintético de circuito Randles-CPE (0,0 V e 0,5 V) com paleta acessível Okabe-Ito e vírgula decimal."
 galeria:
-  - src: "/images/projetos/lab-suite-bode-origin.png"
+  - src: "../../assets/projetos/lab-suite-bode-origin.png"
     alt: "Diagrama de Bode comparativo (módulo de impedância e fase versus frequência em escala logarítmica) gerado pelo lab-suite com dados sintéticos"
     legenda: "Diagrama de Bode comparativo (|Z| e −Fase vs. frequência) gerado pela mesma análise sintética em core/eis_core.py."
 esquema: "labsuite"

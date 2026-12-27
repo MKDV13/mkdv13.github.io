@@ -1,4 +1,5 @@
 ---
+import { Image, getImage } from 'astro:assets';
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import DownloadActions from '../../components/DownloadActions.astro';
@@ -19,10 +20,25 @@ const { proj, prev, next } = Astro.props;
 const d = proj.data;
 const { Content } = await render(proj);
 const allCaptures = [d.capturaPrincipal, ...d.galeria];
+const galleryItems = await Promise.all(
+  allCaptures.map(async (cap) => ({
+    ...cap,
+    full: await getImage({ src: cap.src, format: 'webp', quality: 88 }),
+  })),
+);
+const ogImg = await getImage({
+  src: d.capturaPrincipal.src,
+  width: 1200,
+  format: 'jpeg',
+  quality: 82,
+});
 ---
 <BaseLayout
   title={`${d.titulo} — Matheus Kennedy`}
   description={d.resumo}
+  hasMath={d.hasMath}
+  ogImage={ogImg.src}
+  ogType="article"
 >
   <nav class="breadcrumb" aria-label="Caminho de navegação">
     <a href="/">← Início</a>
@@ -132,10 +148,19 @@ const allCaptures = [d.capturaPrincipal, ...d.galeria];
       <span class="section-note">Clique em qualquer imagem para abrir em tamanho real</span>
     </div>
     <div class="gallery-grid">
-      {allCaptures.map((cap, idx) => (
+      {galleryItems.map((cap, idx) => (
         <figure class="gallery-card">
-          <a href={cap.src} target="_blank" rel="noopener noreferrer">
-            <img src={cap.src} alt={cap.alt} loading={idx === 0 ? 'eager' : 'lazy'} />
+          <a href={cap.full.src} target="_blank" rel="noopener noreferrer">
+            <Image
+              src={cap.src}
+              alt={cap.alt}
+              width={960}
+              format="webp"
+              quality={82}
+              loading={idx === 0 ? 'eager' : 'lazy'}
+              fetchpriority={idx === 0 ? 'high' : undefined}
+              decoding="async"
+            />
           </a>
           <figcaption>{cap.legenda}</figcaption>
         </figure>

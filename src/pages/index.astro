@@ -1,4 +1,5 @@
 ---
+import { Image } from 'astro:assets';
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import DownloadActions from '../components/DownloadActions.astro';
@@ -102,7 +103,15 @@ const filtrosDisponiveis = filterOrder
           {isRev && (
             <figure class="ds-media">
               <a class="media-frame" href={`/projetos/${proj.id}/`}>
-                <img src={d.capturaPrincipal.src} alt={d.capturaPrincipal.alt} loading="eager" />
+                <Image
+                  src={d.capturaPrincipal.src}
+                  alt={d.capturaPrincipal.alt}
+                  width={760}
+                  format="webp"
+                  quality={80}
+                  loading="lazy"
+                  decoding="async"
+                />
               </a>
               <figcaption class="media-caption">
                 <span>FIG. 0{d.ordem} — {d.titulo}</span>
@@ -150,7 +159,16 @@ const filtrosDisponiveis = filterOrder
           {!isRev && (
             <figure class="ds-media">
               <a class="media-frame" href={`/projetos/${proj.id}/`}>
-                <img src={d.capturaPrincipal.src} alt={d.capturaPrincipal.alt} loading="eager" />
+                <Image
+                  src={d.capturaPrincipal.src}
+                  alt={d.capturaPrincipal.alt}
+                  width={680}
+                  format="webp"
+                  quality={80}
+                  loading={index === 0 ? 'eager' : 'lazy'}
+                  fetchpriority={index === 0 ? 'high' : undefined}
+                  decoding="async"
+                />
               </a>
               <figcaption class="media-caption">
                 <span>FIG. 0{d.ordem} — {d.titulo}</span>
@@ -175,7 +193,15 @@ const filtrosDisponiveis = filterOrder
               <h3><a href={`/projetos/${proj.id}/`}>{d.titulo}</a></h3>
               <p>{d.resumo}</p>
               <a class="wip-thumb" href={`/projetos/${proj.id}/`}>
-                <img src={d.capturaPrincipal.src} alt={d.capturaPrincipal.alt} loading="lazy" />
+                <Image
+                  src={d.capturaPrincipal.src}
+                  alt={d.capturaPrincipal.alt}
+                  width={680}
+                  format="webp"
+                  quality={78}
+                  loading="lazy"
+                  decoding="async"
+                />
               </a>
               <div class="tag-row">
                 {d.tecnologias.slice(0, 5).map((t) => (
@@ -304,7 +330,15 @@ const filtrosDisponiveis = filterOrder
             </div>
 
             <a class="seminar-thumb" href={`/projetos/${proj.id}/`}>
-              <img src={d.capturaPrincipal.src} alt={d.capturaPrincipal.alt} loading="lazy" />
+              <Image
+                src={d.capturaPrincipal.src}
+                alt={d.capturaPrincipal.alt}
+                width={680}
+                format="webp"
+                quality={78}
+                loading="lazy"
+                decoding="async"
+              />
             </a>
 
             {d.coautoria && (

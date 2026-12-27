@@ -21,7 +21,7 @@ filtros:
   - "Python"
   - "Godot / GDScript"
 capturaPrincipal:
-  src: "/images/projetos/biblioteca-vazio-cena.png"
+  src: "../../assets/projetos/biblioteca-vazio-cena.png"
   alt: "Cena 3D do biblioteca-vazio renderizada em Godot 4.8 (OpenGL 3.3), mostrando mesa de madeira iluminada por luminária quente, cinco pilhas coloridas de post-its, duas estantes escuras ao fundo com títulos e barra HUD inferior"
   legenda: "Captura real da cena no Godot 4.8 (gl_compatibility): malhas, texturas de madeira, partículas de poeira e rótulos das estantes gerados por código."
 esquema: "biblioteca"

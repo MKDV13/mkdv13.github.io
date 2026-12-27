@@ -28,7 +28,7 @@ filtros:
   - "Rust / Tauri"
   - "React / TypeScript"
 capturaPrincipal:
-  src: "/images/projetos/kenthy-workbench.png"
+  src: "../../assets/projetos/kenthy-workbench.png"
   alt: "Interface desktop do Kenthy em tema escuro com barra lateral de plugins, explorador de arquivos, área central de trabalho e painel inspetor à direita"
   legenda: "Interface React + TypeScript do Kenthy (captura no navegador sem o processo desktop Tauri ativo; por isso o estado do motor aparece offline no rodapé)."
 esquema: "kenthy"

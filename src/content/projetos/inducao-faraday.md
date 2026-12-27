@@ -11,6 +11,7 @@ estadoRotulo: "Pronto · v2.0"
 versao: "v2.0"
 branchPadrao: "main"
 publico: true
+hasMath: true
 repoUrl: "https://github.com/MKDV13/inducao-faraday"
 downloadZipUrl: "https://github.com/MKDV13/inducao-faraday/archive/refs/heads/main.zip"
 downloadZipRotulo: "Baixar simulador (.zip · main)"
@@ -25,11 +26,11 @@ tecnologias:
 filtros:
   - "HTML5 / Canvas"
 capturaPrincipal:
-  src: "/images/projetos/inducao-faraday-claro.png"
+  src: "../../assets/projetos/inducao-faraday-claro.png"
   alt: "Simulador de Indução Eletromagnética em tema Sala Clara, mostrando o ímã em barra entrando na bobina de cobre ligada a galvanômetro, resistor e LEDs em antiparalelo, com o osciloscópio sincronizado à direita"
   legenda: "Tema Sala Clara (calibrado para projetores 16:9), capturado durante o Pulso Didático com as curvas de fluxo magnético Φ_B(t) e fem induzida ε(t)."
 galeria:
-  - src: "/images/projetos/inducao-faraday-escuro.png"
+  - src: "../../assets/projetos/inducao-faraday-escuro.png"
     alt: "Simulador de Indução Eletromagnética em tema Escuro com a camada pedagógica da Lei de Lenz ativada, mostrando polos induzidos N e S, vetor B_ind e seta de repulsão"
     legenda: "Tema Escuro (tecla T) com a camada Lei de Lenz (tecla L) ligada, exibindo polos induzidos, vetor B_ind e força de repulsão."
 esquema: "faraday"

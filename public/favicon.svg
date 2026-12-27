@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="2" y="2" width="60" height="60" fill="#F6F4EE" stroke="#151921" stroke-width="4" />
+  <rect x="0" y="0" width="8" height="8" fill="#151921" />
+  <rect x="56" y="56" width="8" height="8" fill="#151921" />
+  <text
+    x="32"
+    y="42"
+    text-anchor="middle"
+    font-family="Consolas, 'Cascadia Mono', 'Courier New', monospace"
+    font-size="30"
+    font-weight="700"
+    fill="#A64B00"
+    letter-spacing="-1"
+  >MK</text>
+</svg>

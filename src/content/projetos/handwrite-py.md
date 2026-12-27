@@ -10,6 +10,7 @@ estadoRotulo: "Pronto · v1.3.4"
 versao: "v1.3.4"
 branchPadrao: "main"
 publico: true
+hasMath: true
 repoUrl: "https://github.com/MKDV13/handwrite-py"
 releaseTag: "v1.3.4"
 releaseUrl: "https://github.com/MKDV13/handwrite-py/releases/tag/v1.3.4"
@@ -34,14 +35,14 @@ filtros:
   - "OpenCV"
   - "LaTeX"
 capturaPrincipal:
-  src: "/images/projetos/handwrite-pagina-renderizada.png"
+  src: "../../assets/projetos/handwrite-pagina-renderizada.png"
   alt: "Página A4 manuscrita gerada pelo handwrite-py com o perfil Demo, mostrando pauta de 7 mm, texto em português, fração, integral dentro de caixa boxed, sistema de equações, raiz quadrada e destaque amarelo"
   legenda: "Saída real gerada pelo motor com o perfil sintético Demo (267 caracteres), pauta de 7 mm, LaTeX Nível 3, marcação [hl]/[u] e acabamento de folha escaneada."
 galeria:
-  - src: "/images/projetos/handwrite-interface.png"
+  - src: "../../assets/projetos/handwrite-interface.png"
     alt: "Interface desktop do handwrite-py aberta na aba Escrever, mostrando o editor de texto e botões de LaTeX à esquerda, controles de papel e microvariação no centro e área de prévia A4 à direita"
     legenda: "Interface principal em pywebview (HTML/CSS/JS local), com suporte a 5 idiomas (PT-BR, EN, ES, RU e FR) e temas claro, escuro ou do sistema."
-  - src: "/images/projetos/handwrite-folha-guia.png"
+  - src: "../../assets/projetos/handwrite-folha-guia.png"
     alt: "Folha-guia A4 gerada pelo handwrite-py com quatro quadrados pretos fiduciais nos cantos, barra binária OMR de 14 células no topo e grade de células com linha de base tracejada"
     legenda: "Folha-guia A4 gerada automaticamente por gerar_folha.py: preserve os 4 quadrados nos cantos e a barra OMR no topo ao escanear."
 esquema: "handwrite"
