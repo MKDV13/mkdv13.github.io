@@ -1,8 +1,10 @@
 ---
-import { Image } from 'astro:assets';
+import { Picture } from 'astro:assets';
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import DownloadActions from '../components/DownloadActions.astro';
+import '../styles/home.css';
+import { clampWidths, HOME_IMAGE_WIDTHS } from '../utils/responsive-images';
 
 const allProjetos = (await getCollection('projetos')).sort((a, b) => a.data.ordem - b.data.ordem);
 const principais = allProjetos.filter((p) => p.data.categoria === 'principal');
@@ -174,17 +176,22 @@ const homeJsonLd = [
       const isRev = index % 2 === 1;
       const isNonWidescreen = cap.src.width / cap.src.height < 1.35;
       const mediaFrameClass = isNonWidescreen ? 'media-frame media-frame-contain' : 'media-frame';
-      const thumbWidth = Math.min(680, cap.src.width);
+      const widths = clampWidths(cap.src.width, HOME_IMAGE_WIDTHS);
+      const maxWidth = widths[widths.length - 1];
+      const homeSizes = '(max-width: 900px) calc(100vw - 72px), 440px';
       return (
         <article class={`datasheet fiducial-box ${isRev ? 'datasheet-rev' : ''}`}>
           {isRev && (
             <figure class="ds-media">
               <a class={mediaFrameClass} href={`/projetos/${proj.id}/`}>
-                <Image
+                <Picture
                   src={cap.src}
                   alt={cap.alt}
-                  width={thumbWidth}
-                  format="webp"
+                  widths={widths}
+                  width={maxWidth}
+                  sizes={homeSizes}
+                  formats={['avif', 'webp']}
+                  fallbackFormat="webp"
                   quality={80}
                   loading="lazy"
                   decoding="async"
@@ -236,11 +243,14 @@ const homeJsonLd = [
           {!isRev && (
             <figure class="ds-media">
               <a class={mediaFrameClass} href={`/projetos/${proj.id}/`}>
-                <Image
+                <Picture
                   src={cap.src}
                   alt={cap.alt}
-                  width={thumbWidth}
-                  format="webp"
+                  widths={widths}
+                  width={maxWidth}
+                  sizes={homeSizes}
+                  formats={['avif', 'webp']}
+                  fallbackFormat="webp"
                   quality={80}
                   loading={index === 0 ? 'eager' : 'lazy'}
                   fetchpriority={index === 0 ? 'high' : undefined}
@@ -264,6 +274,8 @@ const homeJsonLd = [
           const cap = d.capturaPrincipal;
           const ordemFmt = String(d.ordem).padStart(2, '0');
           const isNonWidescreen = cap.src.width / cap.src.height < 1.35;
+          const widths = clampWidths(cap.src.width, HOME_IMAGE_WIDTHS);
+          const maxWidth = widths[widths.length - 1];
           return (
             <article class="wip-sheet">
               <div class="wip-content">
@@ -284,12 +296,15 @@ const homeJsonLd = [
                 class={isNonWidescreen ? 'wip-thumb media-frame-contain' : 'wip-thumb'}
                 href={`/projetos/${proj.id}/`}
               >
-                <Image
+                <Picture
                   src={cap.src}
                   alt={cap.alt}
-                  width={Math.min(680, cap.src.width)}
-                  format="webp"
-                  quality={78}
+                  widths={widths}
+                  width={maxWidth}
+                  sizes="(max-width: 900px) calc(100vw - 72px), 440px"
+                  formats={['avif', 'webp']}
+                  fallbackFormat="webp"
+                  quality={80}
                   loading="lazy"
                   decoding="async"
                 />
@@ -413,6 +428,9 @@ const homeJsonLd = [
     <div class="seminars-grid">
       {seminarios.map((proj) => {
         const d = proj.data;
+        const cap = d.capturaPrincipal;
+        const widths = clampWidths(cap.src.width, HOME_IMAGE_WIDTHS);
+        const maxWidth = widths[widths.length - 1];
         return (
           <article class="seminar-card">
             <div>
@@ -425,12 +443,15 @@ const homeJsonLd = [
             </div>
 
             <a class="seminar-thumb" href={`/projetos/${proj.id}/`}>
-              <Image
-                src={d.capturaPrincipal.src}
-                alt={d.capturaPrincipal.alt}
-                width={Math.min(680, d.capturaPrincipal.src.width)}
-                format="webp"
-                quality={78}
+              <Picture
+                src={cap.src}
+                alt={cap.alt}
+                widths={widths}
+                width={maxWidth}
+                sizes="(max-width: 900px) calc(100vw - 76px), 496px"
+                formats={['avif', 'webp']}
+                fallbackFormat="webp"
+                quality={80}
                 loading="lazy"
                 decoding="async"
               />
@@ -460,35 +481,36 @@ const homeJsonLd = [
     </div>
   </section>
 
-  <script is:inline>
-    (function () {
-      var chips = Array.prototype.slice.call(document.querySelectorAll('.filter-chip'));
-      var rows = Array.prototype.slice.call(document.querySelectorAll('#projectRows tr'));
-      var countEl = document.getElementById('filterCount');
-      if (!chips.length || !rows.length || !countEl) return;
+  <script>
+    const chips = Array.from(document.querySelectorAll<HTMLButtonElement>('.filter-chip'));
+    const rows = Array.from(document.querySelectorAll<HTMLTableRowElement>('#projectRows tr'));
+    const countEl = document.getElementById('filterCount');
 
-      var validFilters = chips.map(function (c) { return c.getAttribute('data-filter'); });
+    if (chips.length > 0 && rows.length > 0 && countEl) {
+      const validFilters = chips
+        .map((c) => c.getAttribute('data-filter'))
+        .filter((f): f is string => Boolean(f));
 
-      function applyFilter(filter, updateUrl) {
-        var active = validFilters.indexOf(filter) !== -1 ? filter : 'todos';
-        chips.forEach(function (c) {
+      const applyFilter = (filter: string, updateUrl: boolean): void => {
+        const active = validFilters.includes(filter) ? filter : 'todos';
+        chips.forEach((c) => {
           c.setAttribute('aria-pressed', String(c.getAttribute('data-filter') === active));
         });
-        var visible = 0;
-        rows.forEach(function (row) {
-          var tags = (row.getAttribute('data-tags') || '').split(/\s+/);
-          var show = active === 'todos' || tags.indexOf(active) !== -1;
+        let visible = 0;
+        rows.forEach((row) => {
+          const tags = (row.getAttribute('data-tags') ?? '').split(/\s+/);
+          const show = active === 'todos' || tags.includes(active);
           row.hidden = !show;
           if (show) visible += 1;
-          Array.prototype.slice.call(row.querySelectorAll('.tbl-tech')).forEach(function (badge) {
-            var techFilters = (badge.getAttribute('data-tech-filters') || '').split(/\s+/).filter(Boolean);
-            badge.classList.toggle('is-matched', active !== 'todos' && techFilters.indexOf(active) !== -1);
+          row.querySelectorAll<HTMLElement>('.tbl-tech').forEach((badge) => {
+            const techFilters = (badge.getAttribute('data-tech-filters') ?? '').split(/\s+/).filter(Boolean);
+            badge.classList.toggle('is-matched', active !== 'todos' && techFilters.includes(active));
           });
         });
-        countEl.textContent = 'Mostrando ' + visible + ' de ' + rows.length;
+        countEl.textContent = `Mostrando ${visible} de ${rows.length}`;
 
-        if (updateUrl && window.history && window.history.replaceState) {
-          var url = new URL(window.location.href);
+        if (updateUrl && window.history && typeof window.history.replaceState === 'function') {
+          const url = new URL(window.location.href);
           if (active === 'todos') {
             url.searchParams.delete('tech');
           } else {
@@ -496,22 +518,22 @@ const homeJsonLd = [
           }
           window.history.replaceState(null, '', url.pathname + url.search + url.hash);
         }
-      }
+      };
 
-      function syncFromUrl() {
-        var param = new URLSearchParams(window.location.search).get('tech');
-        applyFilter(param || 'todos', false);
-      }
+      const syncFromUrl = (): void => {
+        const param = new URLSearchParams(window.location.search).get('tech');
+        applyFilter(param ?? 'todos', false);
+      };
 
-      chips.forEach(function (chip) {
-        chip.addEventListener('click', function () {
-          applyFilter(chip.getAttribute('data-filter'), true);
+      chips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          applyFilter(chip.getAttribute('data-filter') ?? 'todos', true);
         });
       });
 
       syncFromUrl();
       window.addEventListener('pageshow', syncFromUrl);
       window.addEventListener('popstate', syncFromUrl);
-    })();
+    }
   </script>
 </BaseLayout>

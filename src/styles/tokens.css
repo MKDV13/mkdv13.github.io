@@ -1,0 +1,54 @@
+:root {
+  color-scheme: light;
+  --bg: #F6F4EE;
+  --bg-grid: rgba(21, 25, 33, 0.032);
+  --surface: #FCFBF7;
+  --surface-alt: #EFECE3;
+  --surface-code: #F1EEE6;
+  --ink: #151921;
+  --ink-muted: #454D5B;
+  --ink-soft: #596271;
+  --rule: #D6D0C2;
+  --rule-strong: #827B6A;
+  --accent: #A64B00;
+  --accent-hover: #833A00;
+  --accent-soft: #F7EAE0;
+  --plot-blue: #0B579F;
+  --plot-blue-soft: #E5EFF8;
+  --ok: #146C43;
+  --ok-soft: #E3F2EA;
+  --wip: #7A5200;
+  --wip-soft: #FBF1D6;
+  --priv: #4A5260;
+  --priv-soft: #E9E6DE;
+  --focus: #0B579F;
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "Cascadia Mono", "Consolas", "SFMono-Regular", ui-monospace, monospace;
+  --max-w: 1120px;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0D1219;
+  --bg-grid: rgba(232, 236, 242, 0.035);
+  --surface: #131B26;
+  --surface-alt: #1A2432;
+  --surface-code: #0F1620;
+  --ink: #E8ECF2;
+  --ink-muted: #B2BDD0;
+  --ink-soft: #8F9CAE;
+  --rule: #263244;
+  --rule-strong: #637794;
+  --accent: #F09A3E;
+  --accent-hover: #F7B164;
+  --accent-soft: rgba(240, 154, 62, 0.14);
+  --plot-blue: #5BB4FF;
+  --plot-blue-soft: rgba(91, 180, 255, 0.14);
+  --ok: #5BD196;
+  --ok-soft: rgba(91, 209, 150, 0.13);
+  --wip: #F2C96B;
+  --wip-soft: rgba(242, 201, 107, 0.13);
+  --priv: #B2BDD0;
+  --priv-soft: rgba(178, 189, 208, 0.12);
+  --focus: #5BB4FF;
+}

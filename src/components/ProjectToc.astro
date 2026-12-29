@@ -1,0 +1,96 @@
+---
+interface TocHeading {
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  headings: TocHeading[];
+  variant: 'mobile' | 'desktop';
+}
+
+const { headings, variant } = Astro.props;
+---
+{variant === 'mobile' ? (
+  <details class="toc-mobile">
+    <summary>Nesta página ({headings.length} seções)</summary>
+    <nav aria-label="Sumário da página (mobile)">
+      <ul class="toc-list">
+        {headings.map((h) => (
+          <li><a href={`#${h.slug}`}>{h.text}</a></li>
+        ))}
+      </ul>
+    </nav>
+  </details>
+) : (
+  <aside class="toc-desktop" aria-label="Nesta página">
+    <nav class="toc-card" aria-label="Sumário da página">
+      <div class="toc-title">Nesta página</div>
+      <ul class="toc-list">
+        {headings.map((h) => (
+          <li><a href={`#${h.slug}`}>{h.text}</a></li>
+        ))}
+      </ul>
+    </nav>
+  </aside>
+)}
+
+<script>
+  // Fecha o sumário mobile ao clicar em uma seção
+  const tocMobile = document.querySelector<HTMLDetailsElement>('.toc-mobile');
+  if (tocMobile) {
+    tocMobile.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((a) => {
+      a.addEventListener('click', () => {
+        tocMobile.removeAttribute('open');
+      });
+    });
+  }
+
+  // Destaca a seção ativa no sumário lateral (desktop) via scroll + requestAnimationFrame
+  const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.toc-desktop a[href^="#"]'));
+  const sectionTargets = tocLinks
+    .map((a) => {
+      const href = a.getAttribute('href');
+      return href ? document.getElementById(href.slice(1)) : null;
+    })
+    .filter((el): el is HTMLElement => el !== null);
+
+  if (tocLinks.length > 0 && sectionTargets.length > 0) {
+    let tocRaf: number | null = null;
+
+    const markActive = (id: string): void => {
+      tocLinks.forEach((a) => {
+        const active = a.getAttribute('href') === `#${id}`;
+        a.classList.toggle('is-active', active);
+        if (active) a.setAttribute('aria-current', 'location');
+        else a.removeAttribute('aria-current');
+      });
+    };
+
+    const updateActiveToc = (): void => {
+      tocRaf = null;
+      const docHeight = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+      if (window.scrollY + window.innerHeight >= docHeight - 40) {
+        markActive(sectionTargets[sectionTargets.length - 1].id);
+        return;
+      }
+      let currentId = sectionTargets[0].id;
+      for (const target of sectionTargets) {
+        if (target.getBoundingClientRect().top <= 110) {
+          currentId = target.id;
+        }
+      }
+      markActive(currentId);
+    };
+
+    const scheduleTocUpdate = (): void => {
+      if (tocRaf !== null) return;
+      tocRaf = requestAnimationFrame(updateActiveToc);
+    };
+
+    updateActiveToc();
+    window.addEventListener('scroll', scheduleTocUpdate, { passive: true });
+    window.addEventListener('resize', scheduleTocUpdate, { passive: true });
+    window.addEventListener('hashchange', scheduleTocUpdate);
+  }
+</script>

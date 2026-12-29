@@ -1,8 +1,18 @@
 ---
-import { Image, getImage } from 'astro:assets';
+import { Picture, getImage } from 'astro:assets';
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import DownloadActions from '../../components/DownloadActions.astro';
+import DemoEmbed from '../../components/DemoEmbed.astro';
+import Lightbox from '../../components/Lightbox.astro';
+import ProjectToc from '../../components/ProjectToc.astro';
+import '../../styles/project.css';
+import {
+  clampWidths,
+  GALLERY_GRID_WIDTHS,
+  GALLERY_SINGLE_WIDTHS,
+  GALLERY_TRIPLE_WIDTHS,
+} from '../../utils/responsive-images';
 
 export async function getStaticPaths() {
   const projetos = (await getCollection('projetos')).sort((a, b) => a.data.ordem - b.data.ordem);
@@ -21,6 +31,18 @@ const d = proj.data;
 const { Content, headings } = await render(proj);
 const tocHeadings = headings.filter((h) => h.depth === 2);
 const galleryItems = [d.capturaPrincipal, ...d.galeria];
+const galleryCandidates =
+  galleryItems.length === 1
+    ? GALLERY_SINGLE_WIDTHS
+    : galleryItems.length === 3
+      ? GALLERY_TRIPLE_WIDTHS
+      : GALLERY_GRID_WIDTHS;
+const gallerySizes =
+  galleryItems.length === 1
+    ? '(max-width: 1120px) calc(100vw - 40px), 1080px'
+    : galleryItems.length === 3
+      ? '(max-width: 620px) calc(100vw - 40px), (max-width: 920px) calc((100vw - 56px) / 2), 350px'
+      : '(max-width: 680px) calc(100vw - 40px), (max-width: 1120px) calc((100vw - 56px) / 2), 532px';
 const targetOgWidth = Math.min(1200, d.capturaPrincipal.src.width);
 const ogImg = await getImage({
   src: d.capturaPrincipal.src,
@@ -193,39 +215,7 @@ const projectJsonLd: Array<Record<string, unknown>> = [
   </section>
 
   {d.demoUrl && (
-    <section class="demo-panel" id="demo" aria-labelledby="tit-demo">
-      <div class="demo-head">
-        <h2 id="tit-demo">Demonstração interativa no navegador</h2>
-        <div class="actions">
-          <button type="button" class="btn btn-sm" id="unloadDemoBtn" hidden>
-            Descarregar simulador
-          </button>
-          <button type="button" class="btn btn-sm" id="fullscreenDemoBtn" aria-pressed="false" hidden>
-            Tela cheia
-          </button>
-          <a class="btn btn-sm" href={d.demoUrl} target="_blank" rel="noopener noreferrer">
-            Abrir em nova aba ↗
-          </a>
-        </div>
-      </div>
-      <div class="demo-body">
-        <div class="demo-placeholder" id="demoPlaceholder">
-          <p>
-            Este simulador é um arquivo HTML único 100% offline. Clique abaixo para carregá-lo aqui dentro da página (com controle de tela cheia) ou use "Abrir em nova aba ↗" acima (recomendado em projetores e celulares).
-          </p>
-          <button
-            type="button"
-            class="btn btn-demo"
-            id="loadDemoBtn"
-            data-demo-src={d.demoUrl}
-            data-demo-title={`Simulador interativo ${d.titulo}`}
-          >
-            ▶ Carregar simulador aqui
-          </button>
-        </div>
-        <div id="demoContainer" hidden></div>
-      </div>
-    </section>
+    <DemoEmbed demoUrl={d.demoUrl} titulo={d.titulo} />
   )}
 
   <section class="gallery-section" aria-labelledby="tit-capturas">
@@ -236,6 +226,8 @@ const projectJsonLd: Array<Record<string, unknown>> = [
     <div class="gallery-grid" data-count={galleryItems.length}>
       {galleryItems.map((cap, idx) => {
         const isNonWidescreen = cap.src.width / cap.src.height < 1.35;
+        const widths = clampWidths(cap.src.width, galleryCandidates);
+        const maxWidth = widths[widths.length - 1];
         return (
           <figure class="gallery-card">
             <a
@@ -249,12 +241,15 @@ const projectJsonLd: Array<Record<string, unknown>> = [
               data-full-caption={cap.legenda}
               data-full-dims={`${cap.src.width}×${cap.src.height}`}
             >
-              <Image
+              <Picture
                 src={cap.src}
                 alt={cap.alt}
-                width={Math.min(960, cap.src.width)}
-                format="webp"
-                quality={82}
+                widths={widths}
+                width={maxWidth}
+                sizes={gallerySizes}
+                formats={['avif', 'webp']}
+                fallbackFormat="webp"
+                quality={80}
                 loading={idx === 0 ? 'eager' : 'lazy'}
                 fetchpriority={idx === 0 ? 'high' : undefined}
                 decoding="async"
@@ -267,44 +262,11 @@ const projectJsonLd: Array<Record<string, unknown>> = [
     </div>
   </section>
 
-  <dialog id="galleryLightbox" class="lightbox-dialog" aria-labelledby="lightboxTitle" aria-modal="true">
-    <div class="lightbox-shell">
-      <div class="lightbox-head">
-        <div class="lightbox-meta">
-          <span id="lightboxTitle" class="lightbox-counter">Figura 1 de {galleryItems.length}</span>
-          <span id="lightboxDims" class="lightbox-dims"></span>
-        </div>
-        <div class="lightbox-controls">
-          <button type="button" class="btn btn-sm" id="lightboxZoom" aria-pressed="false">1:1</button>
-          <a class="btn btn-sm" id="lightboxOriginal" href={galleryItems[0]?.src.src} target="_blank" rel="noopener noreferrer">Abrir original ↗</a>
-          <button type="button" class="btn btn-sm" id="lightboxClose" aria-label="Fechar ampliação">Fechar (Esc)</button>
-        </div>
-      </div>
-      <div class="lightbox-stage" id="lightboxStage" tabindex="0"></div>
-      <div class="lightbox-foot">
-        <p id="lightboxCaption" class="lightbox-caption"></p>
-        {galleryItems.length > 1 && (
-          <div class="lightbox-nav">
-            <button type="button" class="btn btn-sm" id="lightboxPrev" aria-label="Imagem anterior">← Anterior</button>
-            <button type="button" class="btn btn-sm" id="lightboxNext" aria-label="Próxima imagem">Próxima →</button>
-          </div>
-        )}
-      </div>
-    </div>
-  </dialog>
+  <Lightbox count={galleryItems.length} initialOriginalSrc={galleryItems[0]?.src.src} />
 
   <article class={`prose-wrap ${tocHeadings.length > 0 ? 'has-toc' : ''}`}>
     {tocHeadings.length > 0 && (
-      <details class="toc-mobile">
-        <summary>Nesta página ({tocHeadings.length} seções)</summary>
-        <nav aria-label="Sumário da página (mobile)">
-          <ul class="toc-list">
-            {tocHeadings.map((h) => (
-              <li><a href={`#${h.slug}`}>{h.text}</a></li>
-            ))}
-          </ul>
-        </nav>
-      </details>
+      <ProjectToc headings={tocHeadings} variant="mobile" />
     )}
 
     <div class="prose" id="projectProse">
@@ -312,16 +274,7 @@ const projectJsonLd: Array<Record<string, unknown>> = [
     </div>
 
     {tocHeadings.length > 0 && (
-      <aside class="toc-desktop" aria-label="Nesta página">
-        <nav class="toc-card" aria-label="Sumário da página">
-          <div class="toc-title">Nesta página</div>
-          <ul class="toc-list">
-            {tocHeadings.map((h) => (
-              <li><a href={`#${h.slug}`}>{h.text}</a></li>
-            ))}
-          </ul>
-        </nav>
-      </aside>
+      <ProjectToc headings={tocHeadings} variant="desktop" />
     )}
   </article>
 
@@ -372,434 +325,82 @@ const projectJsonLd: Array<Record<string, unknown>> = [
     )}
   </nav>
 
-  <script is:inline>
-    (function () {
-      var demoPanel = document.getElementById('demo');
-      var loadBtn = document.getElementById('loadDemoBtn');
-      var unloadBtn = document.getElementById('unloadDemoBtn');
-      var fullscreenBtn = document.getElementById('fullscreenDemoBtn');
-      var placeholder = document.getElementById('demoPlaceholder');
-      var container = document.getElementById('demoContainer');
-      if (loadBtn && placeholder && container) {
-        var activeIframe = null;
-        var demoSrc = loadBtn.getAttribute('data-demo-src') || '';
-        var demoTitle = loadBtn.getAttribute('data-demo-title') || 'Simulador interativo';
+  <script>
+    import { copyText, showToast } from '../../scripts/client-utils';
 
-        function getSiteTheme() {
-          return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-        }
-
-        function persistDemoThemeKeys(theme) {
-          try {
-            localStorage.setItem('faraday_theme_v1', theme);
-            localStorage.setItem('gnomon_theme_v2', theme);
-          } catch (e) {}
-        }
-
-        function syncDemoTheme(iframe, theme) {
-          persistDemoThemeKeys(theme);
-          if (!iframe) return;
-          try {
-            var doc = iframe.contentDocument;
-            if (!doc || !doc.documentElement) return;
-            var isGnomon =
-              Boolean(doc.getElementById('themeBtnLabel')) ||
-              (iframe.src || '').indexOf('simulador-gnomon') !== -1;
-            var targetIsDark = theme === 'dark';
-            if (isGnomon) {
-              var gnomonIsDark = doc.documentElement.classList.contains('dark');
-              if (gnomonIsDark !== targetIsDark) {
-                var gnomonBtn = doc.getElementById('btnTheme');
-                if (gnomonBtn && typeof gnomonBtn.click === 'function') {
-                  gnomonBtn.click();
-                } else {
-                  doc.documentElement.classList.toggle('dark', targetIsDark);
-                }
-              }
-              doc.documentElement.setAttribute('data-theme', theme);
-            } else {
-              var faradayIsDark = doc.documentElement.getAttribute('data-theme') === 'dark';
-              if (faradayIsDark !== targetIsDark) {
-                var faradayBtn = doc.getElementById('btnTheme');
-                if (faradayBtn && typeof faradayBtn.click === 'function') {
-                  faradayBtn.click();
-                } else {
-                  doc.documentElement.setAttribute('data-theme', theme);
-                }
-              }
-            }
-          } catch (e) {}
-        }
-
-        function syncFullscreenBtn() {
-          if (!fullscreenBtn) return;
-          var inFs = Boolean(demoPanel && document.fullscreenElement === demoPanel);
-          fullscreenBtn.textContent = inFs ? 'Sair da tela cheia' : 'Tela cheia';
-          fullscreenBtn.setAttribute('aria-pressed', String(inFs));
-        }
-
-        function openDemoFallback() {
-          if (!demoSrc) return;
-          window.open(demoSrc, '_blank', 'noopener,noreferrer');
-          if (window.__mkToast) {
-            window.__mkToast('Tela cheia nativa indisponível; simulador aberto em nova aba.');
-          }
-        }
-
-        loadBtn.addEventListener('click', function () {
-          var theme = getSiteTheme();
-          persistDemoThemeKeys(theme);
-          container.textContent = '';
-          var iframe = document.createElement('iframe');
-          iframe.className = 'demo-frame';
-          iframe.title = demoTitle;
-          iframe.setAttribute('loading', 'eager');
-          iframe.setAttribute('allowfullscreen', '');
-          iframe.addEventListener('load', function () {
-            if (activeIframe === iframe) {
-              syncDemoTheme(iframe, getSiteTheme());
-            }
-          });
-          iframe.src = demoSrc;
-          container.appendChild(iframe);
-          activeIframe = iframe;
-          container.hidden = false;
-          placeholder.hidden = true;
-          if (unloadBtn) unloadBtn.hidden = false;
-          if (fullscreenBtn) fullscreenBtn.hidden = false;
-          syncFullscreenBtn();
-        });
-
-        if (unloadBtn) {
-          unloadBtn.addEventListener('click', function () {
-            if (demoPanel && document.fullscreenElement === demoPanel && document.exitFullscreen) {
-              var exitRes = document.exitFullscreen();
-              if (exitRes && typeof exitRes.catch === 'function') exitRes.catch(function () {});
-            }
-            if (activeIframe) {
-              activeIframe.src = 'about:blank';
-              activeIframe = null;
-            }
-            container.textContent = '';
-            container.hidden = true;
-            placeholder.hidden = false;
-            unloadBtn.hidden = true;
-            if (fullscreenBtn) fullscreenBtn.hidden = true;
-            syncFullscreenBtn();
-            if (typeof loadBtn.focus === 'function') loadBtn.focus();
-          });
-        }
-
-        if (fullscreenBtn) {
-          fullscreenBtn.addEventListener('click', function () {
-            if (demoPanel && document.fullscreenElement === demoPanel && document.exitFullscreen) {
-              var exitRes = document.exitFullscreen();
-              if (exitRes && typeof exitRes.catch === 'function') exitRes.catch(function () {});
-              return;
-            }
-            if (demoPanel && typeof demoPanel.requestFullscreen === 'function') {
-              var reqRes = demoPanel.requestFullscreen();
-              if (reqRes && typeof reqRes.catch === 'function') {
-                reqRes.catch(openDemoFallback);
-              }
-            } else {
-              openDemoFallback();
-            }
-          });
-        }
-
-        document.addEventListener('fullscreenchange', syncFullscreenBtn);
-
-        window.addEventListener('mk-theme-change', function (ev) {
-          if (!activeIframe) return;
-          var nextTheme = ev && ev.detail && (ev.detail.theme === 'dark' || ev.detail.theme === 'light')
-            ? ev.detail.theme
-            : getSiteTheme();
-          syncDemoTheme(activeIframe, nextTheme);
-        });
-      }
-
-      var prose = document.getElementById('projectProse');
-      if (!prose) return;
-
+    const prose = document.getElementById('projectProse');
+    if (prose) {
       // Envolve tabelas em contêiner acessível com rolagem horizontal no celular
-      Array.prototype.slice.call(prose.querySelectorAll('table')).forEach(function (tbl) {
+      prose.querySelectorAll('table').forEach((tbl) => {
         if (tbl.parentElement && tbl.parentElement.classList.contains('table-scroll')) return;
-        var hint = document.createElement('p');
+        const parent = tbl.parentNode;
+        if (!parent) return;
+        const hint = document.createElement('p');
         hint.className = 'table-hint table-hint-narrow';
         hint.textContent = 'Deslize horizontalmente ou use as setas do teclado para ver todas as colunas.';
-        var wrap = document.createElement('div');
+        const wrap = document.createElement('div');
         wrap.className = 'table-scroll';
         wrap.setAttribute('tabindex', '0');
         wrap.setAttribute('role', 'region');
         wrap.setAttribute('aria-label', 'Tabela técnica');
-        tbl.parentNode.insertBefore(hint, tbl);
-        tbl.parentNode.insertBefore(wrap, tbl);
+        parent.insertBefore(hint, tbl);
+        parent.insertBefore(wrap, tbl);
         wrap.appendChild(tbl);
       });
 
       // Torna diagramas SVG roláveis acessíveis por teclado e com dica discreta no mobile
-      Array.prototype.slice.call(prose.querySelectorAll('.diagram-box')).forEach(function (box) {
+      prose.querySelectorAll<HTMLElement>('.diagram-box').forEach((box) => {
         if (!box.hasAttribute('tabindex')) box.setAttribute('tabindex', '0');
         if (!box.hasAttribute('role')) box.setAttribute('role', 'region');
         if (!box.hasAttribute('aria-label')) box.setAttribute('aria-label', 'Diagrama técnico com rolagem horizontal');
         if (box.previousElementSibling && box.previousElementSibling.classList.contains('diagram-hint')) return;
-        var hint = document.createElement('p');
+        const parent = box.parentNode;
+        if (!parent) return;
+        const hint = document.createElement('p');
         hint.className = 'table-hint diagram-hint';
         hint.textContent = 'Deslize horizontalmente ou use as setas do teclado para explorar o diagrama.';
-        box.parentNode.insertBefore(hint, box);
+        parent.insertBefore(hint, box);
       });
 
-      // Lightbox nativo (<dialog>) em alta resolução
-      var triggers = Array.prototype.slice.call(document.querySelectorAll('[data-lightbox-index]'));
-      var dialog = document.getElementById('galleryLightbox');
-      var lbCaption = document.getElementById('lightboxCaption');
-      var lbTitle = document.getElementById('lightboxTitle');
-      var lbDims = document.getElementById('lightboxDims');
-      var lbOrig = document.getElementById('lightboxOriginal');
-      var lbClose = document.getElementById('lightboxClose');
-      var lbPrev = document.getElementById('lightboxPrev');
-      var lbNext = document.getElementById('lightboxNext');
-      var lbZoom = document.getElementById('lightboxZoom');
-      var lbStage = document.getElementById('lightboxStage');
-      if (dialog && typeof dialog.showModal === 'function' && triggers.length && lbStage) {
-        var lbImg = null;
-        var currentIndex = 0;
-        var lastTrigger = null;
-        var loadSeq = 0;
-        var canZoom = false;
-
-        function setZoom(enabled) {
-          if (!lbStage || !lbZoom) return;
-          if (enabled && !canZoom) return;
-          lbStage.classList.toggle('is-zoomed', enabled);
-          lbZoom.setAttribute('aria-pressed', String(enabled));
-          lbZoom.textContent = enabled ? 'Ajustar' : '1:1';
-          if (!enabled) {
-            lbStage.scrollTop = 0;
-            lbStage.scrollLeft = 0;
-          }
-        }
-
-        function setZoomAvailability(available) {
-          canZoom = Boolean(available);
-          if (!lbZoom) return;
-          lbZoom.hidden = !canZoom;
-          lbZoom.disabled = !canZoom;
-          if (!canZoom) {
-            setZoom(false);
-          }
-        }
-
-        function updateZoomAvailability() {
-          if (!lbImg || !dialog.open) {
-            setZoomAvailability(false);
-            return;
-          }
-          if (lbStage.classList.contains('is-zoomed')) return;
-          var exceeds = lbImg.naturalWidth > lbImg.clientWidth + 2 || lbImg.naturalHeight > lbImg.clientHeight + 2;
-          setZoomAvailability(exceeds);
-        }
-
-        function showSlide(index) {
-          var seq = ++loadSeq;
-          currentIndex = (index + triggers.length) % triggers.length;
-          var tr = triggers[currentIndex];
-          var src = tr.getAttribute('data-full-src') || tr.getAttribute('href') || '';
-          var alt = tr.getAttribute('data-full-alt') || '';
-          var caption = tr.getAttribute('data-full-caption') || '';
-          var dims = tr.getAttribute('data-full-dims') || '';
-
-          setZoom(false);
-          setZoomAvailability(false);
-
-          if (lbCaption) lbCaption.textContent = caption;
-          if (lbTitle) lbTitle.textContent = 'Figura ' + (currentIndex + 1) + ' de ' + triggers.length;
-          if (lbDims) lbDims.textContent = dims ? dims + ' px' : '';
-          if (lbOrig) lbOrig.setAttribute('href', src);
-
-          lbStage.textContent = '';
-          lbImg = null;
-          lbStage.classList.add('is-loading');
-          lbStage.setAttribute('aria-busy', 'true');
-
-          var nextImg = document.createElement('img');
-          nextImg.id = 'lightboxImg';
-          nextImg.alt = alt;
-
-          function handleLoaded() {
-            if (seq !== loadSeq) return;
-            lbStage.classList.remove('is-loading');
-            lbStage.removeAttribute('aria-busy');
-            if (nextImg.naturalWidth) nextImg.width = nextImg.naturalWidth;
-            if (nextImg.naturalHeight) nextImg.height = nextImg.naturalHeight;
-            lbStage.textContent = '';
-            lbStage.appendChild(nextImg);
-            lbImg = nextImg;
-            requestAnimationFrame(updateZoomAvailability);
-          }
-
-          nextImg.addEventListener('load', handleLoaded);
-          nextImg.addEventListener('error', function () {
-            if (seq !== loadSeq) return;
-            lbStage.classList.remove('is-loading');
-            lbStage.removeAttribute('aria-busy');
-            var errMsg = document.createElement('p');
-            errMsg.className = 'lightbox-error';
-            errMsg.textContent = 'Não foi possível carregar a imagem. Use "Abrir original ↗".';
-            lbStage.textContent = '';
-            lbStage.appendChild(errMsg);
-          });
-
-          nextImg.src = src;
-          if (nextImg.complete && nextImg.naturalWidth > 0) {
-            handleLoaded();
-          }
-        }
-
-        triggers.forEach(function (tr, idx) {
-          tr.addEventListener('click', function (ev) {
-            ev.preventDefault();
-            lastTrigger = tr;
-            dialog.showModal();
-            showSlide(idx);
-          });
-        });
-
-        if (lbClose) lbClose.addEventListener('click', function () { dialog.close(); });
-        if (lbPrev) lbPrev.addEventListener('click', function () { showSlide(currentIndex - 1); });
-        if (lbNext) lbNext.addEventListener('click', function () { showSlide(currentIndex + 1); });
-        if (lbZoom) {
-          lbZoom.addEventListener('click', function () {
-            if (!canZoom) return;
-            setZoom(!lbStage.classList.contains('is-zoomed'));
-          });
-        }
-
-        window.addEventListener('resize', function () {
-          if (dialog.open && lbImg && !lbStage.classList.contains('is-zoomed')) {
-            updateZoomAvailability();
-          }
-        });
-
-        dialog.addEventListener('click', function (ev) {
-          if (ev.target === dialog) dialog.close();
-        });
-        dialog.addEventListener('keydown', function (ev) {
-          if (lbStage.classList.contains('is-zoomed')) return;
-          if (triggers.length > 1 && ev.key === 'ArrowRight') {
-            ev.preventDefault();
-            showSlide(currentIndex + 1);
-          } else if (triggers.length > 1 && ev.key === 'ArrowLeft') {
-            ev.preventDefault();
-            showSlide(currentIndex - 1);
-          }
-        });
-        dialog.addEventListener('close', function () {
-          loadSeq += 1;
-          lbStage.classList.remove('is-loading');
-          lbStage.removeAttribute('aria-busy');
-          setZoom(false);
-          if (lastTrigger && typeof lastTrigger.focus === 'function') {
-            lastTrigger.focus();
-          }
-        });
-      }
-
-      // Fecha o sumário mobile ao clicar em uma seção
-      var tocMobile = document.querySelector('.toc-mobile');
-      if (tocMobile) {
-        Array.prototype.slice.call(tocMobile.querySelectorAll('a[href^="#"]')).forEach(function (a) {
-          a.addEventListener('click', function () {
-            tocMobile.removeAttribute('open');
-          });
-        });
-      }
-
-      // Destaca a seção ativa no sumário lateral (desktop) via scroll + requestAnimationFrame
-      var tocLinks = Array.prototype.slice.call(document.querySelectorAll('.toc-desktop a[href^="#"]'));
-      var sectionTargets = tocLinks
-        .map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); })
-        .filter(Boolean);
-      if (tocLinks.length && sectionTargets.length) {
-        var tocRaf = null;
-
-        function markActive(id) {
-          tocLinks.forEach(function (a) {
-            var active = a.getAttribute('href') === '#' + id;
-            a.classList.toggle('is-active', active);
-            if (active) a.setAttribute('aria-current', 'location');
-            else a.removeAttribute('aria-current');
-          });
-        }
-
-        function updateActiveToc() {
-          tocRaf = null;
-          var docHeight = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
-          if (window.scrollY + window.innerHeight >= docHeight - 40) {
-            markActive(sectionTargets[sectionTargets.length - 1].id);
-            return;
-          }
-          var currentId = sectionTargets[0].id;
-          for (var i = 0; i < sectionTargets.length; i += 1) {
-            if (sectionTargets[i].getBoundingClientRect().top <= 110) {
-              currentId = sectionTargets[i].id;
-            }
-          }
-          markActive(currentId);
-        }
-
-        function scheduleTocUpdate() {
-          if (tocRaf !== null) return;
-          tocRaf = requestAnimationFrame(updateActiveToc);
-        }
-
-        updateActiveToc();
-        window.addEventListener('scroll', scheduleTocUpdate, { passive: true });
-        window.addEventListener('resize', scheduleTocUpdate, { passive: true });
-        window.addEventListener('hashchange', scheduleTocUpdate);
-      }
-
       // Adiciona barra superior com botão de copiar em cada bloco de código (sem sobrepor a 1ª linha)
-      Array.prototype.slice.call(prose.querySelectorAll('pre')).forEach(function (pre) {
-        var wrap = document.createElement('div');
+      prose.querySelectorAll('pre').forEach((pre) => {
+        const parent = pre.parentNode;
+        if (!parent) return;
+        const wrap = document.createElement('div');
         wrap.className = 'code-block-wrap';
-        pre.parentNode.insertBefore(wrap, pre);
+        parent.insertBefore(wrap, pre);
 
-        var bar = document.createElement('div');
+        const bar = document.createElement('div');
         bar.className = 'code-block-bar';
 
-        var lang = (pre.getAttribute('data-language') || '').trim();
-        var hasLang = Boolean(lang && lang !== 'plaintext');
+        const lang = (pre.getAttribute('data-language') ?? '').trim();
+        const hasLang = Boolean(lang && lang !== 'plaintext');
         if (hasLang) {
-          var langLabel = document.createElement('span');
+          const langLabel = document.createElement('span');
           langLabel.className = 'code-lang';
           langLabel.textContent = lang;
           bar.appendChild(langLabel);
         }
 
-        var btn = document.createElement('button');
+        const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'copy-code-btn';
         btn.textContent = 'copiar';
-        btn.setAttribute('aria-label', hasLang ? 'Copiar código (' + lang + ')' : 'Copiar código');
-        var resetTimer;
-        btn.addEventListener('click', function () {
-          var text = (pre.textContent || '').replace(/\r?\n$/, '');
-          var copyFn = window.__mkCopyText
-            ? window.__mkCopyText
-            : function () { return Promise.resolve(false); };
-          copyFn(text).then(function (ok) {
+        btn.setAttribute('aria-label', hasLang ? `Copiar código (${lang})` : 'Copiar código');
+        let resetTimer: number | undefined;
+        btn.addEventListener('click', () => {
+          const text = (pre.textContent ?? '').replace(/\r?\n$/, '');
+          void copyText(text).then((ok) => {
             btn.textContent = ok ? 'copiado' : 'erro';
-            if (window.__mkToast) {
-              window.__mkToast(
-                ok
-                  ? (hasLang ? 'Código (' + lang + ') copiado' : 'Código copiado')
-                  : 'Não foi possível copiar automaticamente'
-              );
-            }
-            clearTimeout(resetTimer);
-            resetTimer = setTimeout(function () { btn.textContent = 'copiar'; }, 1600);
+            showToast(
+              ok
+                ? (hasLang ? `Código (${lang}) copiado` : 'Código copiado')
+                : 'Não foi possível copiar automaticamente',
+            );
+            window.clearTimeout(resetTimer);
+            resetTimer = window.setTimeout(() => {
+              btn.textContent = 'copiar';
+            }, 1600);
           });
         });
 
@@ -807,6 +408,6 @@ const projectJsonLd: Array<Record<string, unknown>> = [
         wrap.appendChild(bar);
         wrap.appendChild(pre);
       });
-    })();
+    }
   </script>
 </BaseLayout>

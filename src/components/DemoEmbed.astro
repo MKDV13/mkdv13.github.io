@@ -1,0 +1,191 @@
+---
+interface Props {
+  demoUrl: string;
+  titulo: string;
+}
+
+const { demoUrl, titulo } = Astro.props;
+---
+<section class="demo-panel" id="demo" aria-labelledby="tit-demo">
+  <div class="demo-head">
+    <h2 id="tit-demo">Demonstração interativa no navegador</h2>
+    <div class="actions">
+      <button type="button" class="btn btn-sm" id="unloadDemoBtn" hidden>
+        Descarregar simulador
+      </button>
+      <button type="button" class="btn btn-sm" id="fullscreenDemoBtn" aria-pressed="false" hidden>
+        Tela cheia
+      </button>
+      <a class="btn btn-sm" href={demoUrl} target="_blank" rel="noopener noreferrer">
+        Abrir em nova aba ↗
+      </a>
+    </div>
+  </div>
+  <div class="demo-body">
+    <div class="demo-placeholder" id="demoPlaceholder">
+      <p>
+        Este simulador é um arquivo HTML único 100% offline. Clique abaixo para carregá-lo aqui dentro da página (com controle de tela cheia) ou use "Abrir em nova aba ↗" acima (recomendado em projetores e celulares).
+      </p>
+      <button
+        type="button"
+        class="btn btn-demo"
+        id="loadDemoBtn"
+        data-demo-src={demoUrl}
+        data-demo-title={`Simulador interativo ${titulo}`}
+      >
+        ▶ Carregar simulador aqui
+      </button>
+    </div>
+    <div id="demoContainer" hidden></div>
+  </div>
+</section>
+
+<script>
+  import { showToast } from '../scripts/client-utils';
+
+  type ThemeMode = 'light' | 'dark';
+
+  const demoPanel = document.getElementById('demo');
+  const loadBtn = document.getElementById('loadDemoBtn');
+  const unloadBtn = document.getElementById('unloadDemoBtn');
+  const fullscreenBtn = document.getElementById('fullscreenDemoBtn');
+  const placeholder = document.getElementById('demoPlaceholder');
+  const container = document.getElementById('demoContainer');
+
+  if (loadBtn && placeholder && container) {
+    let activeIframe: HTMLIFrameElement | null = null;
+    const demoSrc = loadBtn.getAttribute('data-demo-src') ?? '';
+    const demoTitle = loadBtn.getAttribute('data-demo-title') ?? 'Simulador interativo';
+
+    const getSiteTheme = (): ThemeMode =>
+      document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+
+    const persistDemoThemeKeys = (theme: ThemeMode): void => {
+      try {
+        localStorage.setItem('faraday_theme_v1', theme);
+        localStorage.setItem('gnomon_theme_v2', theme);
+      } catch {
+        // Ignore storage access errors
+      }
+    };
+
+    const syncDemoTheme = (iframe: HTMLIFrameElement | null, theme: ThemeMode): void => {
+      persistDemoThemeKeys(theme);
+      if (!iframe) return;
+      try {
+        const doc = iframe.contentDocument;
+        if (!doc || !doc.documentElement) return;
+        const isGnomon =
+          Boolean(doc.getElementById('themeBtnLabel')) ||
+          (iframe.src || '').includes('simulador-gnomon');
+        const targetIsDark = theme === 'dark';
+        if (isGnomon) {
+          const gnomonIsDark = doc.documentElement.classList.contains('dark');
+          if (gnomonIsDark !== targetIsDark) {
+            const gnomonBtn = doc.getElementById('btnTheme');
+            if (gnomonBtn instanceof HTMLElement) {
+              gnomonBtn.click();
+            } else {
+              doc.documentElement.classList.toggle('dark', targetIsDark);
+            }
+          }
+          doc.documentElement.setAttribute('data-theme', theme);
+        } else {
+          const faradayIsDark = doc.documentElement.getAttribute('data-theme') === 'dark';
+          if (faradayIsDark !== targetIsDark) {
+            const faradayBtn = doc.getElementById('btnTheme');
+            if (faradayBtn instanceof HTMLElement) {
+              faradayBtn.click();
+            } else {
+              doc.documentElement.setAttribute('data-theme', theme);
+            }
+          }
+        }
+      } catch {
+        // Ignore cross-origin or unready iframe errors
+      }
+    };
+
+    const syncFullscreenBtn = (): void => {
+      if (!fullscreenBtn) return;
+      const inFs = Boolean(demoPanel && document.fullscreenElement === demoPanel);
+      fullscreenBtn.textContent = inFs ? 'Sair da tela cheia' : 'Tela cheia';
+      fullscreenBtn.setAttribute('aria-pressed', String(inFs));
+    };
+
+    const openDemoFallback = (): void => {
+      if (!demoSrc) return;
+      window.open(demoSrc, '_blank', 'noopener,noreferrer');
+      showToast('Tela cheia nativa indisponível; simulador aberto em nova aba.');
+    };
+
+    loadBtn.addEventListener('click', () => {
+      const theme = getSiteTheme();
+      persistDemoThemeKeys(theme);
+      container.textContent = '';
+      const iframe = document.createElement('iframe');
+      iframe.className = 'demo-frame';
+      iframe.title = demoTitle;
+      iframe.setAttribute('loading', 'eager');
+      iframe.setAttribute('allowfullscreen', '');
+      iframe.addEventListener('load', () => {
+        if (activeIframe === iframe) {
+          syncDemoTheme(iframe, getSiteTheme());
+        }
+      });
+      iframe.src = demoSrc;
+      container.appendChild(iframe);
+      activeIframe = iframe;
+      container.hidden = false;
+      placeholder.hidden = true;
+      if (unloadBtn) unloadBtn.hidden = false;
+      if (fullscreenBtn) fullscreenBtn.hidden = false;
+      syncFullscreenBtn();
+    });
+
+    if (unloadBtn) {
+      unloadBtn.addEventListener('click', () => {
+        if (demoPanel && document.fullscreenElement === demoPanel && document.exitFullscreen) {
+          void document.exitFullscreen().catch(() => {});
+        }
+        if (activeIframe) {
+          activeIframe.src = 'about:blank';
+          activeIframe = null;
+        }
+        container.textContent = '';
+        container.hidden = true;
+        placeholder.hidden = false;
+        unloadBtn.hidden = true;
+        if (fullscreenBtn) fullscreenBtn.hidden = true;
+        syncFullscreenBtn();
+        loadBtn.focus();
+      });
+    }
+
+    if (fullscreenBtn) {
+      fullscreenBtn.addEventListener('click', () => {
+        if (demoPanel && document.fullscreenElement === demoPanel && document.exitFullscreen) {
+          void document.exitFullscreen().catch(() => {});
+          return;
+        }
+        if (demoPanel && typeof demoPanel.requestFullscreen === 'function') {
+          void demoPanel.requestFullscreen().catch(openDemoFallback);
+        } else {
+          openDemoFallback();
+        }
+      });
+    }
+
+    document.addEventListener('fullscreenchange', syncFullscreenBtn);
+
+    window.addEventListener('mk-theme-change', (ev: Event) => {
+      if (!activeIframe) return;
+      const detail = (ev as CustomEvent<{ theme?: string }>).detail;
+      const nextTheme: ThemeMode =
+        detail && (detail.theme === 'dark' || detail.theme === 'light')
+          ? detail.theme
+          : getSiteTheme();
+      syncDemoTheme(activeIframe, nextTheme);
+    });
+  }
+</script>

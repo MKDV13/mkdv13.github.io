@@ -1,0 +1,89 @@
+---
+---
+<header class="site-header">
+  <div class="site-header-inner">
+    <a class="brand-link" href="/">
+      <span class="brand-mark" aria-hidden="true">MK</span>
+      <span>Matheus Kennedy</span>
+    </a>
+    <div class="header-right">
+      <nav class="header-nav" aria-label="Navegação principal">
+        <a href="/#principais">Principais</a>
+        <a href="/#todos">Todos</a>
+        <a href="/#seminarios">Seminários</a>
+        <a href="/#contato">Contato</a>
+      </nav>
+      <button
+        type="button"
+        class="theme-btn"
+        id="themeToggle"
+        aria-label="Mudar para tema escuro"
+      >
+        <span aria-hidden="true">◐</span>
+        <span id="themeText">Escuro</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<script>
+  const html = document.documentElement;
+  const themeBtn = document.getElementById('themeToggle');
+  const themeText = document.getElementById('themeText');
+  const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+
+  function syncTheme(): void {
+    const isDark = html.getAttribute('data-theme') === 'dark';
+    const current = isDark ? 'dark' : 'light';
+    if (themeBtn) {
+      themeBtn.setAttribute('aria-label', isDark ? 'Mudar para tema claro' : 'Mudar para tema escuro');
+    }
+    if (themeText) {
+      themeText.textContent = isDark ? 'Claro' : 'Escuro';
+    }
+    if (metaTheme) {
+      metaTheme.setAttribute('content', isDark ? '#0D1219' : '#F6F4EE');
+    }
+    window.dispatchEvent(new CustomEvent<{ theme: 'light' | 'dark' }>('mk-theme-change', { detail: { theme: current } }));
+  }
+
+  syncTheme();
+
+  if (window.matchMedia) {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onSchemeChange = (ev: MediaQueryListEvent): void => {
+      let saved: string | null = null;
+      try {
+        saved = localStorage.getItem('mk-tema');
+      } catch {
+        // Ignore storage access errors
+      }
+      if (saved === 'light' || saved === 'dark') return;
+      html.setAttribute('data-theme', ev.matches ? 'dark' : 'light');
+      syncTheme();
+    };
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', onSchemeChange);
+    }
+  }
+
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.classList.add('theme-switching');
+      html.setAttribute('data-theme', next);
+      void html.offsetHeight;
+      try {
+        localStorage.setItem('mk-tema', next);
+      } catch {
+        // Ignore storage access errors
+      }
+      syncTheme();
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          html.classList.remove('theme-switching');
+        });
+      });
+    });
+  }
+</script>

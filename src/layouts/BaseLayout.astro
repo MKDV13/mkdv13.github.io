@@ -1,5 +1,9 @@
 ---
-import '../styles/global.css';
+import '../styles/tokens.css';
+import '../styles/base.css';
+import '../styles/print.css';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
 
 interface Props {
   title: string;
@@ -68,7 +72,25 @@ const jsonLdList = !noindex && jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonL
     {jsonLdList.map((item) => (
       <script type="application/ld+json" set:html={JSON.stringify(item).replace(/</g, '\\u003c')} />
     ))}
-    {hasMath && <link rel="stylesheet" href="/vendor/katex/katex.min.css" />}
+    {hasMath && (
+      <>
+        <link
+          rel="preload"
+          href="/vendor/katex/fonts/KaTeX_Main-Regular.woff2"
+          as="font"
+          type="font/woff2"
+          crossorigin
+        />
+        <link
+          rel="preload"
+          href="/vendor/katex/fonts/KaTeX_Math-Italic.woff2"
+          as="font"
+          type="font/woff2"
+          crossorigin
+        />
+        <link rel="stylesheet" href="/vendor/katex/katex.min.css" />
+      </>
+    )}
     <script is:inline>
       (function () {
         try {
@@ -91,162 +113,29 @@ const jsonLdList = !noindex && jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonL
   <body>
     <a class="skip-link" href="#conteudo">Pular para o conteúdo principal</a>
 
-    <header class="site-header">
-      <div class="site-header-inner">
-        <a class="brand-link" href="/">
-          <span class="brand-mark" aria-hidden="true">MK</span>
-          <span>Matheus Kennedy</span>
-        </a>
-        <div class="header-right">
-          <nav class="header-nav" aria-label="Navegação principal">
-            <a href="/#principais">Principais</a>
-            <a href="/#todos">Todos</a>
-            <a href="/#seminarios">Seminários</a>
-            <a href="/#contato">Contato</a>
-          </nav>
-          <button
-            type="button"
-            class="theme-btn"
-            id="themeToggle"
-            aria-label="Mudar para tema escuro"
-          >
-            <span aria-hidden="true">◐</span>
-            <span id="themeText">Escuro</span>
-          </button>
-        </div>
-      </div>
-    </header>
+    <SiteHeader />
 
     <main class="shell" id="conteudo" tabindex="-1">
       <slot />
     </main>
 
-    <footer class="site-footer-wrap" id="contato">
-      <div class="shell shell-footer">
-        <div class="site-footer">
-          <div>Matheus Kennedy · Licenciatura em Física · FCT/UNESP (Presidente Prudente)</div>
-          <div class="footer-links">
-            <a href="https://github.com/MKDV13" target="_blank" rel="noopener noreferrer">GitHub @MKDV13</a>
-            <a href="mailto:matheus.kennedy@unesp.br">matheus.kennedy@unesp.br</a>
-            <a href="https://lattes.cnpq.br/1755976385496526" target="_blank" rel="noopener noreferrer">Lattes 1755976385496526</a>
-          </div>
-        </div>
-      </div>
-    </footer>
+    <SiteFooter />
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    <script is:inline>
-      (function () {
-        var html = document.documentElement;
-        var themeBtn = document.getElementById('themeToggle');
-        var themeText = document.getElementById('themeText');
-        var metaTheme = document.querySelector('meta[name="theme-color"]');
-        function syncTheme() {
-          var isDark = html.getAttribute('data-theme') === 'dark';
-          var current = isDark ? 'dark' : 'light';
-          if (themeBtn) {
-            themeBtn.setAttribute('aria-label', isDark ? 'Mudar para tema claro' : 'Mudar para tema escuro');
-          }
-          if (themeText) {
-            themeText.textContent = isDark ? 'Claro' : 'Escuro';
-          }
-          if (metaTheme) {
-            metaTheme.setAttribute('content', isDark ? '#0D1219' : '#F6F4EE');
-          }
-          window.dispatchEvent(new CustomEvent('mk-theme-change', { detail: { theme: current } }));
-        }
-        syncTheme();
-        if (window.matchMedia) {
-          var mq = window.matchMedia('(prefers-color-scheme: dark)');
-          var onSchemeChange = function (ev) {
-            var saved = null;
-            try { saved = localStorage.getItem('mk-tema'); } catch (e) {}
-            if (saved === 'light' || saved === 'dark') return;
-            html.setAttribute('data-theme', ev.matches ? 'dark' : 'light');
-            syncTheme();
-          };
-          if (typeof mq.addEventListener === 'function') {
-            mq.addEventListener('change', onSchemeChange);
-          }
-        }
-        if (themeBtn) {
-          themeBtn.addEventListener('click', function () {
-            var next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-            html.classList.add('theme-switching');
-            html.setAttribute('data-theme', next);
-            void html.offsetHeight;
-            try { localStorage.setItem('mk-tema', next); } catch (e) {}
-            syncTheme();
-            requestAnimationFrame(function () {
-              requestAnimationFrame(function () {
-                html.classList.remove('theme-switching');
-              });
-            });
-          });
-        }
+    <script>
+      import { copyText, showToast } from '../scripts/client-utils';
 
-        var toast = document.getElementById('toast');
-        var timer;
-        var clearTimer;
-        window.__mkToast = function (msg) {
-          if (!toast) return;
-          clearTimeout(timer);
-          clearTimeout(clearTimer);
-          toast.textContent = '';
-          void toast.offsetWidth;
-          toast.textContent = msg;
-          toast.classList.add('show');
-          timer = setTimeout(function () {
-            toast.classList.remove('show');
-            clearTimer = setTimeout(function () {
-              if (!toast.classList.contains('show')) {
-                toast.textContent = '';
-              }
-            }, 220);
-          }, 2200);
-        };
-
-        function fallbackCopy(text) {
-          try {
-            var ta = document.createElement('textarea');
-            ta.value = text;
-            ta.setAttribute('readonly', '');
-            ta.style.position = 'fixed';
-            ta.style.top = '-9999px';
-            ta.style.left = '-9999px';
-            document.body.appendChild(ta);
-            ta.select();
-            ta.setSelectionRange(0, text.length);
-            var ok = document.execCommand && document.execCommand('copy');
-            document.body.removeChild(ta);
-            return Boolean(ok);
-          } catch (e) {
-            return false;
-          }
-        }
-
-        window.__mkCopyText = function (text) {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            return navigator.clipboard.writeText(text).then(function () {
-              return true;
-            }).catch(function () {
-              return fallbackCopy(text);
-            });
-          }
-          return Promise.resolve(fallbackCopy(text));
-        };
-
-        document.addEventListener('click', function (ev) {
-          var btn = ev.target && ev.target.closest ? ev.target.closest('[data-copy]') : null;
-          if (!btn) return;
-          var value = btn.getAttribute('data-copy');
-          if (!value) return;
-          window.__mkCopyText(value).then(function (ok) {
-            window.__mkToast(ok ? 'Copiado: ' + value : 'Não foi possível copiar: ' + value);
-          });
+      document.addEventListener('click', (ev) => {
+        const target = ev.target;
+        const btn = target instanceof Element ? target.closest<HTMLElement>('[data-copy]') : null;
+        if (!btn) return;
+        const value = btn.getAttribute('data-copy');
+        if (!value) return;
+        void copyText(value).then((ok) => {
+          showToast(ok ? `Copiado: ${value}` : `Não foi possível copiar: ${value}`);
         });
-      })();
+      });
     </script>
   </body>
 </html>

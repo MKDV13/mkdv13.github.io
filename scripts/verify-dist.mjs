@@ -134,7 +134,60 @@ function getImageDimensions(filePath) {
     throw new Error(`Chunk WebP não reconhecido (${chunk}): ${filePath}`);
   }
 
+  // AVIF (ISOBMFF: meta -> iprp -> ipco -> ispe)
+  if (ext === '.avif' || (buf.length >= 12 && buf.toString('ascii', 4, 8) === 'ftyp' && /avif|avis/i.test(buf.toString('ascii', 8, Math.min(buf.length, 32))))) {
+    const findIspe = (start, end) => {
+      let offset = start;
+      while (offset + 8 <= end) {
+        let size = buf.readUInt32BE(offset);
+        const type = buf.toString('ascii', offset + 4, offset + 8);
+        let headerSize = 8;
+        if (size === 1) {
+          if (offset + 16 > end) break;
+          size = Number(buf.readBigUInt64BE(offset + 8));
+          headerSize = 16;
+        } else if (size === 0) {
+          size = end - offset;
+        }
+        if (size < headerSize || offset + size > end) break;
+        const boxEnd = offset + size;
+        if (type === 'ispe' && offset + headerSize + 12 <= boxEnd) {
+          return {
+            width: buf.readUInt32BE(offset + headerSize + 4),
+            height: buf.readUInt32BE(offset + headerSize + 8),
+          };
+        }
+        if (type === 'meta') {
+          const found = findIspe(offset + headerSize + 4, boxEnd);
+          if (found) return found;
+        } else if (type === 'iprp' || type === 'ipco') {
+          const found = findIspe(offset + headerSize, boxEnd);
+          if (found) return found;
+        }
+        offset = boxEnd;
+      }
+      return null;
+    };
+    const dims = findIspe(0, buf.length);
+    if (dims) return dims;
+    throw new Error(`Caixa ISOBMFF ispe não encontrada no AVIF: ${filePath}`);
+  }
+
   throw new Error(`Formato de imagem não suportado: ${filePath}`);
+}
+
+function parseSrcset(srcsetValue) {
+  return srcsetValue
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .map((entry) => {
+      const parts = entry.split(/\s+/);
+      return {
+        url: parts[0],
+        descriptor: parts[1] ?? '',
+      };
+    });
 }
 
 function resolveDistPath(urlPathname) {
@@ -274,6 +327,13 @@ for (const [fullPath, { rel, stripped }] of pageData.entries()) {
   while ((m = attrRe.exec(stripped)) !== null) {
     checkInternalRef(rel, fullPath, m[1].toLowerCase(), decodeHtmlAttr(m[2] ?? m[3]));
   }
+  const srcsetRe = /\bsrcset\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+  while ((m = srcsetRe.exec(stripped)) !== null) {
+    const srcsetVal = decodeHtmlAttr(m[1] ?? m[2]);
+    for (const candidate of parseSrcset(srcsetVal)) {
+      checkInternalRef(rel, fullPath, 'srcset', candidate.url);
+    }
+  }
 }
 
 // Verify KaTeX font references in dist/vendor/katex/katex.min.css
@@ -344,13 +404,55 @@ for (const fname of fs.readdirSync(sourceAssetsDir)) {
   sourceDimsByBase.set(base, { file: fname, ...getImageDimensions(full) });
 }
 
+let checkedSrcsetEntries = 0;
+for (const { rel, stripped } of pageData.values()) {
+  const srcsetTags = [...getTags(stripped, 'source'), ...getTags(stripped, 'img')];
+  for (const attrs of srcsetTags) {
+    if (!attrs.srcset) continue;
+    for (const candidate of parseSrcset(attrs.srcset)) {
+      if (!candidate.url.startsWith('/')) continue;
+      checkedSrcsetEntries += 1;
+      const fp = resolveDistPath(candidate.url.split('?')[0]);
+      if (!exists(fp)) continue;
+      const nat = getImageDimensions(fp);
+      const base = path.basename(fp).split('.')[0];
+      const srcInfo = sourceDimsByBase.get(base);
+      if (srcInfo && (nat.width > srcInfo.width || nat.height > srcInfo.height)) {
+        fail(
+          'images',
+          `${rel}: candidato srcset ampliado (${candidate.url}: ${nat.width}×${nat.height} > original ${srcInfo.file} ${srcInfo.width}×${srcInfo.height}).`,
+        );
+        imageErrors += 1;
+      }
+      const wMatch = /^(\d+)w$/.exec(candidate.descriptor);
+      if (wMatch) {
+        const descW = Number(wMatch[1]);
+        if (descW > nat.width) {
+          fail(
+            'images',
+            `${rel}: descritor srcset acima da largura real (${candidate.url}: ${descW}w > ${nat.width}px).`,
+          );
+          imageErrors += 1;
+        }
+        if (srcInfo && descW > srcInfo.width) {
+          fail(
+            'images',
+            `${rel}: descritor srcset acima do original (${candidate.url}: ${descW}w > ${srcInfo.file} ${srcInfo.width}px).`,
+          );
+          imageErrors += 1;
+        }
+      }
+    }
+  }
+}
+
 const astroDir = path.join(DIST, '_astro');
 const astroFiles = exists(astroDir) ? fs.readdirSync(astroDir).filter((f) => fs.statSync(path.join(astroDir, f)).isFile()) : [];
 let checkedAstroImgs = 0;
 
 for (const fname of astroFiles) {
   const ext = path.extname(fname).toLowerCase();
-  if (!['.png', '.jpg', '.jpeg', '.webp'].includes(ext)) continue;
+  if (!['.png', '.jpg', '.jpeg', '.webp', '.avif'].includes(ext)) continue;
   checkedAstroImgs += 1;
   const base = fname.split('.')[0];
   const srcInfo = sourceDimsByBase.get(base);
@@ -372,7 +474,9 @@ for (const fname of astroFiles) {
 // Orphan check in dist/_astro/
 const referenceCorpus = [
   ...Array.from(pageData.values()).map((p) => p.raw),
-  ...astroFiles.filter((f) => f.endsWith('.css')).map((f) => readUtf8(path.join(astroDir, f))),
+  ...astroFiles
+    .filter((f) => f.endsWith('.css') || f.endsWith('.js'))
+    .map((f) => readUtf8(path.join(astroDir, f))),
 ].join('\n');
 
 const orphanFiles = [];
@@ -387,7 +491,7 @@ for (const fname of astroFiles) {
 if (imageErrors === 0) {
   pass(
     'Imagens e ativos em dist/_astro/',
-    `${checkedImgTags} tags <img>, ${checkedAstroImgs} imagens processadas sem upscale, ${astroFiles.length} arquivos sem órfãos`,
+    `${checkedImgTags} tags <img>, ${checkedSrcsetEntries} candidatos srcset, ${checkedAstroImgs} imagens processadas sem upscale, ${astroFiles.length} arquivos sem órfãos`,
   );
 }
 
@@ -668,6 +772,78 @@ if (JSON.stringify(nmFonts) !== JSON.stringify(pubFonts)) {
 
 if (katexErrors === 0) {
   pass('Paridade KaTeX', `v${katexVersion} (CSS e ${nmFonts.length} fontes .woff2 idênticas)`);
+}
+
+// ---------------------------------------------------------------------------
+// 7. CSS scope isolation & selective KaTeX font preloads
+// ---------------------------------------------------------------------------
+let bundleErrors = 0;
+
+for (const rel of ['index.html', '404.html']) {
+  const info = pageData.get(path.normalize(path.join(DIST, rel)));
+  if (!info) continue;
+  const cssLinks = getTags(info.stripped, 'link').filter(
+    (l) => l.rel?.toLowerCase() === 'stylesheet' && l.href?.startsWith('/_astro/'),
+  );
+  for (const link of cssLinks) {
+    const cssPath = resolveDistPath(link.href.split('?')[0]);
+    if (!exists(cssPath)) continue;
+    const cssText = readUtf8(cssPath);
+    for (const forbidden of ['.lightbox-dialog', '.prose-wrap', '.demo-panel', '.gallery-grid']) {
+      // Allow selector inside @media print? print.css intentionally hides/resets .lightbox-dialog and .prose-wrap
+      // Strip @media print blocks before checking project-only runtime CSS
+      const cssNoPrint = cssText.replace(/@media\s+print\s*\{(?:[^{}]*|\{[^{}]*\})*\}/g, '');
+      if (cssNoPrint.includes(forbidden)) {
+        fail('css-scope', `${rel}: folha ${link.href} contém seletor exclusivo de projeto "${forbidden}" fora de @media print.`);
+        bundleErrors += 1;
+      }
+    }
+  }
+}
+
+const katexPreloadHrefs = [
+  '/vendor/katex/fonts/KaTeX_Main-Regular.woff2',
+  '/vendor/katex/fonts/KaTeX_Math-Italic.woff2',
+];
+
+let mathPagesChecked = 0;
+let nonMathPagesChecked = 0;
+
+for (const { rel, stripped } of pageData.values()) {
+  const links = getTags(stripped, 'link');
+  const hasKatexCss = links.some(
+    (l) => l.rel?.toLowerCase() === 'stylesheet' && l.href === '/vendor/katex/katex.min.css',
+  );
+  const preloadedFonts = links
+    .filter((l) => l.rel?.toLowerCase() === 'preload' && l.as?.toLowerCase() === 'font')
+    .map((l) => l.href);
+
+  if (hasKatexCss) {
+    mathPagesChecked += 1;
+    for (const expectedFont of katexPreloadHrefs) {
+      if (!preloadedFonts.includes(expectedFont)) {
+        fail('katex-preload', `${rel}: preload ausente para ${expectedFont}.`);
+        bundleErrors += 1;
+      }
+    }
+    if (preloadedFonts.length !== katexPreloadHrefs.length) {
+      fail('katex-preload', `${rel}: esperado exatamente ${katexPreloadHrefs.length} preloads de fonte KaTeX, encontrados ${preloadedFonts.length}.`);
+      bundleErrors += 1;
+    }
+  } else {
+    nonMathPagesChecked += 1;
+    if (preloadedFonts.some((h) => h?.includes('/vendor/katex/'))) {
+      fail('katex-preload', `${rel}: não deve fazer preload de fontes KaTeX sem hasMath.`);
+      bundleErrors += 1;
+    }
+  }
+}
+
+if (bundleErrors === 0) {
+  pass(
+    'Escopo de CSS e preloads KaTeX',
+    `index/404 sem CSS exclusivo de projeto; ${mathPagesChecked} páginas com math e ${nonMathPagesChecked} sem math validadas`,
+  );
 }
 
 // ---------------------------------------------------------------------------
