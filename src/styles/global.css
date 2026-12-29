@@ -633,6 +633,14 @@ h1 {
 .media-frame:hover img {
   transform: scale(1.018);
 }
+.media-frame-contain {
+  padding: 8px;
+  background: var(--surface);
+}
+.media-frame-contain img {
+  object-fit: contain;
+  object-position: center;
+}
 .media-caption {
   display: flex;
   justify-content: space-between;
@@ -691,12 +699,43 @@ h1 {
   object-fit: cover;
   display: block;
 }
+.wip-content {
+  min-width: 0;
+}
 .wip-foot {
+  margin-top: auto;
   border-top: 1px dashed var(--rule-strong);
   padding-top: 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+.wip-pair.is-single {
+  grid-template-columns: 1fr;
+}
+.wip-pair.is-single .wip-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(280px, 1fr);
+  grid-template-rows: 1fr auto;
+  column-gap: 24px;
+  row-gap: 14px;
+  align-items: start;
+}
+.wip-pair.is-single .wip-content {
+  grid-column: 1;
+  grid-row: 1;
+}
+.wip-pair.is-single .wip-foot {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: end;
+  margin-top: 0;
+}
+.wip-pair.is-single .wip-thumb {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  margin-top: 0;
+  align-self: center;
 }
 
 /* Filtro e tabela completa */
@@ -1556,6 +1595,13 @@ html[data-theme="light"] .astro-code span[style*="color:#66707b" i] {
   .wip-pair,
   .seminars-grid {
     grid-template-columns: 1fr;
+  }
+  .wip-pair.is-single .wip-sheet {
+    display: flex;
+    flex-direction: column;
+  }
+  .wip-pair.is-single .wip-thumb {
+    align-self: stretch;
   }
   .ds-media,
   .datasheet-rev .ds-media {

@@ -20,23 +20,10 @@ const { proj, prev, next } = Astro.props;
 const d = proj.data;
 const { Content, headings } = await render(proj);
 const tocHeadings = headings.filter((h) => h.depth === 2);
-const allCaptures = [d.capturaPrincipal, ...d.galeria];
-const galleryItems = await Promise.all(
-  allCaptures.map(async (cap) => {
-    const origFmt = cap.src.format === 'jpg' || cap.src.format === 'jpeg' ? 'jpeg' : 'png';
-    const full = await getImage({
-      src: cap.src,
-      width: cap.src.width,
-      height: cap.src.height,
-      format: origFmt,
-      quality: origFmt === 'jpeg' ? 95 : undefined,
-    });
-    return { ...cap, full };
-  }),
-);
+const galleryItems = [d.capturaPrincipal, ...d.galeria];
 const ogImg = await getImage({
   src: d.capturaPrincipal.src,
-  width: 1200,
+  width: Math.min(1200, d.capturaPrincipal.src.width),
   format: 'jpeg',
   quality: 82,
 });
@@ -60,7 +47,7 @@ const ogImg = await getImage({
 
   <section class="project-hero fiducial-box">
     <div class="project-hero-top">
-      <span class="ds-id">PROJETO 0{d.ordem} · {d.tipo}</span>
+      <span class="ds-id">PROJETO {String(d.ordem).padStart(2, '0')} · {d.tipo}</span>
       <span class={`badge ${d.estado === 'pronto' ? 'badge-ok' : 'badge-wip'}`}>{d.estadoRotulo}</span>
     </div>
 
@@ -159,12 +146,12 @@ const ogImg = await getImage({
       {galleryItems.map((cap, idx) => (
         <figure class="gallery-card">
           <a
-            href={cap.full.src}
+            href={cap.src.src}
             target="_blank"
             rel="noopener noreferrer"
             class="gallery-trigger"
             data-lightbox-index={idx}
-            data-full-src={cap.full.src}
+            data-full-src={cap.src.src}
             data-full-alt={cap.alt}
             data-full-caption={cap.legenda}
             data-full-dims={`${cap.src.width}×${cap.src.height}`}
@@ -172,7 +159,7 @@ const ogImg = await getImage({
             <Image
               src={cap.src}
               alt={cap.alt}
-              width={960}
+              width={Math.min(960, cap.src.width)}
               format="webp"
               quality={82}
               loading={idx === 0 ? 'eager' : 'lazy'}
@@ -195,7 +182,7 @@ const ogImg = await getImage({
         </div>
         <div class="lightbox-controls">
           <button type="button" class="btn btn-sm" id="lightboxZoom" aria-pressed="false">1:1</button>
-          <a class="btn btn-sm" id="lightboxOriginal" href={galleryItems[0]?.full.src} target="_blank" rel="noopener noreferrer">Abrir original ↗</a>
+          <a class="btn btn-sm" id="lightboxOriginal" href={galleryItems[0]?.src.src} target="_blank" rel="noopener noreferrer">Abrir original ↗</a>
           <button type="button" class="btn btn-sm" id="lightboxClose" aria-label="Fechar ampliação">Fechar (Esc)</button>
         </div>
       </div>

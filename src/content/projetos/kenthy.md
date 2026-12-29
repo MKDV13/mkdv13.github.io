@@ -2,7 +2,7 @@
 ordem: 4
 titulo: "kenthy"
 subtitulo: "Workbench desktop poliglota em Tauri v2, Rust, React e motor Python"
-resumo: "Evolução desktop nativa do lab-suite para análise em Ciência de Materiais (I×V, I×t, EIS e UV-Vis). Separa a interface React/TypeScript, o shell nativo em Rust e um motor científico Python isolado via stdin/stdout, salvando tudo em arquivos .kth."
+resumo: "Evolução desktop nativa do lab-suite para análise em Ciência de Materiais (I×V, I×t, EIS e UV-Vis). Separa a interface React/TypeScript, o shell nativo em Rust e um motor científico Python isolado via stdin/stdout, salvando tudo em arquivos .kenthy."
 categoria: "principal"
 tipo: "Desktop nativo (em andamento)"
 estado: "em-andamento"
@@ -58,7 +58,7 @@ A regra mais importante do projeto é que **Rust e Python nunca abrem portas loc
   <text x="227" y="45" font-size="8.2" fill="var(--ink-soft)">Tauri IPC</text>
   <rect x="258" y="18" width="194" height="72" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3" />
   <text x="355" y="42" font-size="11" font-weight="700" fill="var(--accent)">src-tauri/ · Host Rust</text>
-  <text x="355" y="59" font-size="9.5" fill="var(--ink-muted)">janelas · logs · arquivos .kth</text>
+  <text x="355" y="59" font-size="9.5" fill="var(--ink-muted)">janelas · logs · arquivos .kenthy</text>
   <text x="355" y="74" font-size="9" fill="var(--ink-soft)">Windows Job Objects</text>
   <line x1="452" y1="54" x2="514" y2="54" stroke="var(--plot-blue)" stroke-width="1.3" />
   <polygon points="514,54 507,50 507,58" fill="var(--plot-blue)" />
@@ -78,7 +78,7 @@ A regra mais importante do projeto é que **Rust e Python nunca abrem portas loc
 
 - **Plugins isolados (*lone-wolf*):** cada técnica científica (`iv_dc`, `i_t`, `eis`, `uv_vis`) mora em sua própria pasta em `engine/plugins/<slug>/` e `ui/src/plugins/<slug>/`, sem importar código de outro plugin. Se um plugin falhar ao carregar, o erro aparece em `plugin_errors` sem derrubar os demais.
 - **Saída `stdout` reservada:** em Python, qualquer `print()`, warning ou log vai estritamente para `stderr` e para arquivo rotativo — nunca para `stdout`, evitando corromper o fluxo JSON-RPC. Além disso, o serializador usa `allow_nan=False`, porque `NaN` e `Infinity` não são JSON válido.
-- **Arquivos `.kth`:** projetos são salvos como pacotes ZIP com metadados, estado de cada plugin e configurações globais de gráfico.
+- **Arquivos `.kenthy`:** projetos são salvos como pacotes ZIP com metadados, estado de cada plugin e configurações globais de gráfico.
 - **Verificação numérica contra oráculo:** o script `scripts/oracle_compare.py` compara resultados numéricos do motor do Kenthy contra os cálculos já validados do `lab-suite` dentro de tolerância configurável.
 
 ## Decisões técnicas e estado atual

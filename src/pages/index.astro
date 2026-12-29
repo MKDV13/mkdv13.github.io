@@ -97,16 +97,21 @@ const filtrosDisponiveis = filterOrder
 
     {destaquesProntos.map((proj, index) => {
       const d = proj.data;
+      const cap = d.capturaPrincipal;
+      const ordemFmt = String(d.ordem).padStart(2, '0');
       const isRev = index % 2 === 1;
+      const isNonWidescreen = cap.src.width / cap.src.height < 1.35;
+      const mediaFrameClass = isNonWidescreen ? 'media-frame media-frame-contain' : 'media-frame';
+      const thumbWidth = Math.min(680, cap.src.width);
       return (
         <article class={`datasheet fiducial-box ${isRev ? 'datasheet-rev' : ''}`}>
           {isRev && (
             <figure class="ds-media">
-              <a class="media-frame" href={`/projetos/${proj.id}/`}>
+              <a class={mediaFrameClass} href={`/projetos/${proj.id}/`}>
                 <Image
-                  src={d.capturaPrincipal.src}
-                  alt={d.capturaPrincipal.alt}
-                  width={760}
+                  src={cap.src}
+                  alt={cap.alt}
+                  width={thumbWidth}
                   format="webp"
                   quality={80}
                   loading="lazy"
@@ -114,7 +119,7 @@ const filtrosDisponiveis = filterOrder
                 />
               </a>
               <figcaption class="media-caption">
-                <span>FIG. 0{d.ordem} — {d.titulo}</span>
+                <span>FIG. {ordemFmt} — {d.titulo}</span>
                 <span>{d.versao ? `v${d.versao.replace(/^v/, '')}` : d.branchPadrao}</span>
               </figcaption>
             </figure>
@@ -123,7 +128,7 @@ const filtrosDisponiveis = filterOrder
           <div class="ds-body">
             <div>
               <div class="ds-meta">
-                <span class="ds-id">PROJETO 0{d.ordem} · {d.tipo}</span>
+                <span class="ds-id">PROJETO {ordemFmt} · {d.tipo}</span>
                 <span class="badge badge-ok">{d.estadoRotulo}</span>
               </div>
               <h3 class="ds-title">
@@ -158,11 +163,11 @@ const filtrosDisponiveis = filterOrder
 
           {!isRev && (
             <figure class="ds-media">
-              <a class="media-frame" href={`/projetos/${proj.id}/`}>
+              <a class={mediaFrameClass} href={`/projetos/${proj.id}/`}>
                 <Image
-                  src={d.capturaPrincipal.src}
-                  alt={d.capturaPrincipal.alt}
-                  width={680}
+                  src={cap.src}
+                  alt={cap.alt}
+                  width={thumbWidth}
                   format="webp"
                   quality={80}
                   loading={index === 0 ? 'eager' : 'lazy'}
@@ -171,7 +176,7 @@ const filtrosDisponiveis = filterOrder
                 />
               </a>
               <figcaption class="media-caption">
-                <span>FIG. 0{d.ordem} — {d.titulo}</span>
+                <span>FIG. {ordemFmt} — {d.titulo}</span>
                 <span>{d.versao ? `v${d.versao.replace(/^v/, '')}` : d.branchPadrao}</span>
               </figcaption>
             </figure>
@@ -180,51 +185,60 @@ const filtrosDisponiveis = filterOrder
       );
     })}
 
-    <div class="wip-pair">
-      {destaquesAndamento.map((proj) => {
-        const d = proj.data;
-        return (
-          <article class="wip-sheet">
-            <div>
-              <div class="ds-meta">
-                <span class="ds-id">PROJETO 0{d.ordem} · {d.tipo}</span>
-                <span class="badge badge-wip">{d.estadoRotulo}</span>
+    {destaquesAndamento.length > 0 && (
+      <div class={destaquesAndamento.length === 1 ? 'wip-pair is-single' : 'wip-pair'}>
+        {destaquesAndamento.map((proj) => {
+          const d = proj.data;
+          const cap = d.capturaPrincipal;
+          const ordemFmt = String(d.ordem).padStart(2, '0');
+          const isNonWidescreen = cap.src.width / cap.src.height < 1.35;
+          return (
+            <article class="wip-sheet">
+              <div class="wip-content">
+                <div class="ds-meta">
+                  <span class="ds-id">PROJETO {ordemFmt} · {d.tipo}</span>
+                  <span class="badge badge-wip">{d.estadoRotulo}</span>
+                </div>
+                <h3><a href={`/projetos/${proj.id}/`}>{d.titulo}</a></h3>
+                <p>{d.resumo}</p>
+                <div class="tag-row">
+                  {d.tecnologias.slice(0, 5).map((t) => (
+                    <span class="tag">{t}</span>
+                  ))}
+                </div>
               </div>
-              <h3><a href={`/projetos/${proj.id}/`}>{d.titulo}</a></h3>
-              <p>{d.resumo}</p>
-              <a class="wip-thumb" href={`/projetos/${proj.id}/`}>
+
+              <a
+                class={isNonWidescreen ? 'wip-thumb media-frame-contain' : 'wip-thumb'}
+                href={`/projetos/${proj.id}/`}
+              >
                 <Image
-                  src={d.capturaPrincipal.src}
-                  alt={d.capturaPrincipal.alt}
-                  width={680}
+                  src={cap.src}
+                  alt={cap.alt}
+                  width={Math.min(680, cap.src.width)}
                   format="webp"
                   quality={78}
                   loading="lazy"
                   decoding="async"
                 />
               </a>
-              <div class="tag-row">
-                {d.tecnologias.slice(0, 5).map((t) => (
-                  <span class="tag">{t}</span>
-                ))}
-              </div>
-            </div>
 
-            <div class="wip-foot">
-              <DownloadActions
-                publico={d.publico}
-                repoUrl={d.repoUrl}
-                branchPadrao={d.branchPadrao}
-                downloadZipUrl={d.downloadZipUrl}
-                downloadZipRotulo={d.downloadZipRotulo}
-                compacto={true}
-                mostrarLinkPagina={`/projetos/${proj.id}/`}
-              />
-            </div>
-          </article>
-        );
-      })}
-    </div>
+              <div class="wip-foot">
+                <DownloadActions
+                  publico={d.publico}
+                  repoUrl={d.repoUrl}
+                  branchPadrao={d.branchPadrao}
+                  downloadZipUrl={d.downloadZipUrl}
+                  downloadZipRotulo={d.downloadZipRotulo}
+                  compacto={true}
+                  mostrarLinkPagina={`/projetos/${proj.id}/`}
+                />
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    )}
   </section>
 
   <!-- 02 · TODOS OS PROJETOS + FILTRO POR TECNOLOGIA -->
@@ -334,7 +348,7 @@ const filtrosDisponiveis = filterOrder
               <Image
                 src={d.capturaPrincipal.src}
                 alt={d.capturaPrincipal.alt}
-                width={680}
+                width={Math.min(680, d.capturaPrincipal.src.width)}
                 format="webp"
                 quality={78}
                 loading="lazy"
