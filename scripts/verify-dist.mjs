@@ -1,0 +1,689 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = process.cwd();
+const DIST = path.join(ROOT, 'dist');
+const SITE_ORIGIN = 'https://mkdv13.github.io';
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+const errors = [];
+const checks = [];
+
+function fail(scope, message) {
+  errors.push(`[${scope}] ${message}`);
+}
+
+function pass(label, detail) {
+  checks.push(`OK  ${label}${detail ? ` — ${detail}` : ''}`);
+}
+
+function exists(filePath) {
+  return fs.existsSync(filePath);
+}
+
+function readUtf8(filePath) {
+  return fs.readFileSync(filePath, 'utf8');
+}
+
+function sha256File(filePath) {
+  return crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
+}
+
+function stripScriptsAndStyles(html) {
+  return html
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '');
+}
+
+function decodeHtmlAttr(val) {
+  return val
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>');
+}
+
+function parseAttrs(tagAttrs) {
+  const attrs = {};
+  const re = /([a-zA-Z_:][a-zA-Z0-9_.:-]*)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  let m;
+  while ((m = re.exec(tagAttrs)) !== null) {
+    const key = m[1].toLowerCase();
+    const rawVal = m[2] ?? m[3] ?? m[4] ?? '';
+    attrs[key] = decodeHtmlAttr(rawVal);
+  }
+  return attrs;
+}
+
+function getTags(htmlNoScripts, tagName) {
+  const re = new RegExp(`<${tagName}\\b([^>]*)>`, 'gi');
+  const out = [];
+  let m;
+  while ((m = re.exec(htmlNoScripts)) !== null) {
+    out.push(parseAttrs(m[1]));
+  }
+  return out;
+}
+
+function getImageDimensions(filePath) {
+  const buf = fs.readFileSync(filePath);
+  const ext = path.extname(filePath).toLowerCase();
+
+  // PNG
+  if (ext === '.png' || (buf.length >= 24 && buf.readUInt32BE(0) === 0x89504e47)) {
+    if (buf.length < 24) throw new Error(`PNG truncado: ${filePath}`);
+    return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+  }
+
+  // JPEG
+  if (ext === '.jpg' || ext === '.jpeg' || (buf.length >= 4 && buf[0] === 0xff && buf[1] === 0xd8)) {
+    let offset = 2;
+    while (offset + 4 <= buf.length) {
+      if (buf[offset] !== 0xff) {
+        offset += 1;
+        continue;
+      }
+      while (offset < buf.length && buf[offset] === 0xff) offset += 1;
+      if (offset >= buf.length) break;
+      const marker = buf[offset];
+      offset += 1;
+      if (marker === 0xd8 || marker === 0xd9) continue;
+      if (marker >= 0xd0 && marker <= 0xd7) continue;
+      if (marker === 0x01) continue;
+      if (offset + 2 > buf.length) break;
+      const segLen = buf.readUInt16BE(offset);
+      const isSof =
+        (marker >= 0xc0 && marker <= 0xc3) ||
+        (marker >= 0xc5 && marker <= 0xc7) ||
+        (marker >= 0xc9 && marker <= 0xcb) ||
+        (marker >= 0xcd && marker <= 0xcf);
+      if (isSof && offset + 7 <= buf.length) {
+        return {
+          height: buf.readUInt16BE(offset + 3),
+          width: buf.readUInt16BE(offset + 5),
+        };
+      }
+      if (segLen < 2) break;
+      offset += segLen;
+    }
+    throw new Error(`Cabeçalho SOF não encontrado no JPEG: ${filePath}`);
+  }
+
+  // WebP (VP8 / VP8L / VP8X)
+  if (ext === '.webp' || (buf.length >= 16 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP')) {
+    const chunk = buf.toString('ascii', 12, 16);
+    if (chunk === 'VP8X' && buf.length >= 30) {
+      const width = 1 + buf.readUIntLE(24, 3);
+      const height = 1 + buf.readUIntLE(27, 3);
+      return { width, height };
+    }
+    if (chunk === 'VP8L' && buf.length >= 25) {
+      const bits = buf.readUInt32LE(21);
+      const width = (bits & 0x3fff) + 1;
+      const height = ((bits >> 14) & 0x3fff) + 1;
+      return { width, height };
+    }
+    if (chunk === 'VP8 ' && buf.length >= 30) {
+      const width = buf.readUInt16LE(26) & 0x3fff;
+      const height = buf.readUInt16LE(28) & 0x3fff;
+      return { width, height };
+    }
+    throw new Error(`Chunk WebP não reconhecido (${chunk}): ${filePath}`);
+  }
+
+  throw new Error(`Formato de imagem não suportado: ${filePath}`);
+}
+
+function resolveDistPath(urlPathname) {
+  const decoded = decodeURIComponent(urlPathname);
+  const rel = decoded.replace(/^\/+/, '');
+  let target = path.join(DIST, rel);
+  if (decoded.endsWith('/')) {
+    target = path.join(target, 'index.html');
+  } else if (exists(target) && fs.statSync(target).isDirectory()) {
+    target = path.join(target, 'index.html');
+  }
+  return target;
+}
+
+if (!exists(DIST)) {
+  console.error('ERRO: pasta dist/ não encontrada. Execute "npm run build" antes de "npm run verify".');
+  process.exit(1);
+}
+
+// ---------------------------------------------------------------------------
+// 1. Expected routes & required files
+// ---------------------------------------------------------------------------
+const contentDir = path.join(ROOT, 'src', 'content', 'projetos');
+const projectSlugs = fs
+  .readdirSync(contentDir)
+  .filter((f) => f.endsWith('.md'))
+  .map((f) => f.replace(/\.md$/, ''))
+  .sort();
+
+if (projectSlugs.length < 6) {
+  fail('routes', `Esperados ao menos 6 projetos em src/content/projetos/, encontrados ${projectSlugs.length}.`);
+}
+
+const requiredFiles = [
+  'index.html',
+  '404.html',
+  'robots.txt',
+  'sitemap.xml',
+  'favicon.svg',
+  'favicon.ico',
+  'og-home.png',
+  'vendor/katex/katex.min.css',
+  'demos/inducao-faraday/index.html',
+  'demos/simulador-gnomon/index.html',
+  'demos/simulador-gnomon/kit_gnomon_fablab.zip',
+  ...projectSlugs.map((slug) => `projetos/${slug}/index.html`),
+];
+
+let missingFiles = 0;
+for (const rel of requiredFiles) {
+  if (!exists(path.join(DIST, rel))) {
+    fail('routes', `Arquivo obrigatório ausente: dist/${rel}`);
+    missingFiles += 1;
+  }
+}
+
+const robotsPath = path.join(DIST, 'robots.txt');
+if (exists(robotsPath)) {
+  const robotsTxt = readUtf8(robotsPath);
+  if (!/^\s*Disallow:\s*\/demos\/\s*$/m.test(robotsTxt)) {
+    fail('robots', 'dist/robots.txt não contém "Disallow: /demos/".');
+  }
+  if (!/^\s*Sitemap:\s*https:\/\/mkdv13\.github\.io\/sitemap\.xml\s*$/m.test(robotsTxt)) {
+    fail('robots', 'dist/robots.txt não contém a diretiva Sitemap esperada.');
+  }
+}
+
+if (missingFiles === 0) {
+  pass('Rotas e arquivos obrigatórios', `${requiredFiles.length} itens presentes (${projectSlugs.length} projetos)`);
+}
+
+// Gather site HTML files
+const siteHtmlRels = ['index.html', '404.html', ...projectSlugs.map((slug) => `projetos/${slug}/index.html`)].filter(
+  (rel) => exists(path.join(DIST, rel)),
+);
+
+const pageData = new Map();
+for (const rel of siteHtmlRels) {
+  const raw = readUtf8(path.join(DIST, rel));
+  const stripped = stripScriptsAndStyles(raw);
+  const ids = new Set();
+  const idRe = /\bid\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'=<>`]+))/gi;
+  let m;
+  while ((m = idRe.exec(stripped)) !== null) {
+    ids.add(decodeHtmlAttr(m[1] ?? m[2] ?? m[3]));
+  }
+  pageData.set(path.normalize(path.join(DIST, rel)), { rel, raw, stripped, ids });
+}
+
+// ---------------------------------------------------------------------------
+// 2. Zero broken internal links / anchors / assets
+// ---------------------------------------------------------------------------
+let brokenLinksCount = 0;
+const checkedRefs = { total: 0 };
+
+function checkInternalRef(sourceRel, sourceFullPath, attrName, value) {
+  const trimmed = value.trim();
+  if (!trimmed) return;
+  if (/^(?:https?:|mailto:|tel:|data:|javascript:|blob:|\/\/)/i.test(trimmed)) return;
+
+  checkedRefs.total += 1;
+
+  if (trimmed.startsWith('#')) {
+    const frag = decodeURIComponent(trimmed.slice(1));
+    if (!frag) return;
+    const srcInfo = pageData.get(path.normalize(sourceFullPath));
+    if (srcInfo && !srcInfo.ids.has(frag)) {
+      fail('links', `${sourceRel}: âncora local quebrada "${trimmed}" (${attrName}).`);
+      brokenLinksCount += 1;
+    }
+    return;
+  }
+
+  if (trimmed.startsWith('/')) {
+    const [pathAndQuery, hash = ''] = trimmed.split('#');
+    const urlPath = pathAndQuery.split('?')[0];
+    const targetPath = resolveDistPath(urlPath);
+    if (!exists(targetPath)) {
+      fail('links', `${sourceRel}: destino ausente "${trimmed}" (${attrName} -> ${path.relative(ROOT, targetPath)}).`);
+      brokenLinksCount += 1;
+      return;
+    }
+    if (hash) {
+      const frag = decodeURIComponent(hash);
+      const targetInfo = pageData.get(path.normalize(targetPath));
+      if (targetInfo && !targetInfo.ids.has(frag)) {
+        fail('links', `${sourceRel}: âncora quebrada "${trimmed}" (id="${frag}" ausente em ${targetInfo.rel}).`);
+        brokenLinksCount += 1;
+      }
+    }
+  }
+}
+
+for (const [fullPath, { rel, stripped }] of pageData.entries()) {
+  const attrRe = /\b(href|src|data-full-src|data-demo-src)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+  let m;
+  while ((m = attrRe.exec(stripped)) !== null) {
+    checkInternalRef(rel, fullPath, m[1].toLowerCase(), decodeHtmlAttr(m[2] ?? m[3]));
+  }
+}
+
+// Verify KaTeX font references in dist/vendor/katex/katex.min.css
+let katexFontRefs = 0;
+const distKatexCssPath = path.join(DIST, 'vendor', 'katex', 'katex.min.css');
+if (exists(distKatexCssPath)) {
+  const katexCss = readUtf8(distKatexCssPath);
+  const fontUrlRe = /url\((fonts\/[^)"']+)\)/g;
+  let m;
+  while ((m = fontUrlRe.exec(katexCss)) !== null) {
+    katexFontRefs += 1;
+    const fp = path.join(DIST, 'vendor', 'katex', m[1]);
+    if (!exists(fp)) {
+      fail('links', `Fonte referenciada no KaTeX CSS ausente: dist/vendor/katex/${m[1]}`);
+      brokenLinksCount += 1;
+    }
+  }
+}
+
+if (brokenLinksCount === 0) {
+  pass('Links internos, âncoras e assets', `${checkedRefs.total} referências + ${katexFontRefs} fontes KaTeX válidas`);
+}
+
+// ---------------------------------------------------------------------------
+// 3. 0 upscaled images & 0 orphan files in dist/_astro/
+// ---------------------------------------------------------------------------
+let imageErrors = 0;
+let checkedImgTags = 0;
+
+for (const { rel, stripped } of pageData.values()) {
+  const imgs = getTags(stripped, 'img');
+  for (const attrs of imgs) {
+    checkedImgTags += 1;
+    const src = attrs.src ?? '';
+    const alt = attrs.alt ?? '';
+    const w = attrs.width ?? '';
+    const h = attrs.height ?? '';
+    if (!alt.trim()) {
+      fail('images', `${rel}: <img> sem alt descritivo (${src}).`);
+      imageErrors += 1;
+    }
+    if (!/^\d+$/.test(w) || !/^\d+$/.test(h)) {
+      fail('images', `${rel}: <img> sem width/height numéricos explícitos (${src}).`);
+      imageErrors += 1;
+      continue;
+    }
+    if (src.startsWith('/')) {
+      const fp = resolveDistPath(src.split('?')[0]);
+      if (exists(fp)) {
+        const nat = getImageDimensions(fp);
+        const attrW = Number(w);
+        const attrH = Number(h);
+        if (attrW > nat.width || attrH > nat.height) {
+          fail('images', `${rel}: imagem ampliada no HTML (${src}: attr ${attrW}×${attrH} > nativo ${nat.width}×${nat.height}).`);
+          imageErrors += 1;
+        }
+      }
+    }
+  }
+}
+
+const sourceAssetsDir = path.join(ROOT, 'src', 'assets', 'projetos');
+const sourceDimsByBase = new Map();
+for (const fname of fs.readdirSync(sourceAssetsDir)) {
+  const full = path.join(sourceAssetsDir, fname);
+  if (!fs.statSync(full).isFile()) continue;
+  const base = path.parse(fname).name;
+  sourceDimsByBase.set(base, { file: fname, ...getImageDimensions(full) });
+}
+
+const astroDir = path.join(DIST, '_astro');
+const astroFiles = exists(astroDir) ? fs.readdirSync(astroDir).filter((f) => fs.statSync(path.join(astroDir, f)).isFile()) : [];
+let checkedAstroImgs = 0;
+
+for (const fname of astroFiles) {
+  const ext = path.extname(fname).toLowerCase();
+  if (!['.png', '.jpg', '.jpeg', '.webp'].includes(ext)) continue;
+  checkedAstroImgs += 1;
+  const base = fname.split('.')[0];
+  const srcInfo = sourceDimsByBase.get(base);
+  if (!srcInfo) {
+    fail('images', `Imagem em dist/_astro/${fname} não mapeada para src/assets/projetos/${base}.*`);
+    imageErrors += 1;
+    continue;
+  }
+  const built = getImageDimensions(path.join(astroDir, fname));
+  if (built.width > srcInfo.width || built.height > srcInfo.height) {
+    fail(
+      'images',
+      `Imagem ampliada em dist/_astro/${fname}: ${built.width}×${built.height} > original ${srcInfo.file} (${srcInfo.width}×${srcInfo.height}).`,
+    );
+    imageErrors += 1;
+  }
+}
+
+// Orphan check in dist/_astro/
+const referenceCorpus = [
+  ...Array.from(pageData.values()).map((p) => p.raw),
+  ...astroFiles.filter((f) => f.endsWith('.css')).map((f) => readUtf8(path.join(astroDir, f))),
+].join('\n');
+
+const orphanFiles = [];
+for (const fname of astroFiles) {
+  if (!referenceCorpus.includes(`/_astro/${fname}`) && !referenceCorpus.includes(fname)) {
+    orphanFiles.push(fname);
+    fail('orphans', `Arquivo órfão em dist/_astro/${fname}`);
+    imageErrors += 1;
+  }
+}
+
+if (imageErrors === 0) {
+  pass(
+    'Imagens e ativos em dist/_astro/',
+    `${checkedImgTags} tags <img>, ${checkedAstroImgs} imagens processadas sem upscale, ${astroFiles.length} arquivos sem órfãos`,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 4. OG / canonical / noindex / JSON-LD metadata
+// ---------------------------------------------------------------------------
+let metaErrors = 0;
+
+function extractMetaMap(htmlNoScripts) {
+  const byName = new Map();
+  const byProp = new Map();
+  for (const attrs of getTags(htmlNoScripts, 'meta')) {
+    if (attrs.name && 'content' in attrs) byName.set(attrs.name.toLowerCase(), attrs.content);
+    if (attrs.property && 'content' in attrs) byProp.set(attrs.property.toLowerCase(), attrs.content);
+  }
+  return { byName, byProp };
+}
+
+function extractLinkMap(htmlNoScripts) {
+  const links = [];
+  for (const attrs of getTags(htmlNoScripts, 'link')) {
+    if (attrs.rel) links.push(attrs);
+  }
+  return links;
+}
+
+function extractJsonLd(rawHtml) {
+  const out = [];
+  const re = /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  let m;
+  while ((m = re.exec(rawHtml)) !== null) {
+    out.push(JSON.parse(m[1].trim()));
+  }
+  return out;
+}
+
+// 404.html checks
+if (pageData.has(path.normalize(path.join(DIST, '404.html')))) {
+  const { raw, stripped } = pageData.get(path.normalize(path.join(DIST, '404.html')));
+  const { byName, byProp } = extractMetaMap(stripped);
+  const links = extractLinkMap(stripped);
+  if (!/noindex/i.test(byName.get('robots') ?? '')) {
+    fail('meta', '404.html deve conter <meta name="robots" content="noindex" />.');
+    metaErrors += 1;
+  }
+  if (links.some((l) => l.rel.toLowerCase() === 'canonical')) {
+    fail('meta', '404.html não deve conter link canonical.');
+    metaErrors += 1;
+  }
+  for (const k of byProp.keys()) {
+    if (k.startsWith('og:')) {
+      fail('meta', `404.html não deve emitir ${k}.`);
+      metaErrors += 1;
+    }
+  }
+  for (const k of byName.keys()) {
+    if (k.startsWith('twitter:')) {
+      fail('meta', `404.html não deve emitir ${k}.`);
+      metaErrors += 1;
+    }
+  }
+  if (/application\/ld\+json/i.test(raw)) {
+    fail('meta', '404.html não deve emitir JSON-LD.');
+    metaErrors += 1;
+  }
+}
+
+// Embedded demo noindex checks
+for (const demoRel of ['demos/inducao-faraday/index.html', 'demos/simulador-gnomon/index.html']) {
+  const demoPath = path.join(DIST, demoRel);
+  if (!exists(demoPath)) continue;
+  const demoStripped = stripScriptsAndStyles(readUtf8(demoPath));
+  const { byName } = extractMetaMap(demoStripped);
+  if (!/noindex/i.test(byName.get('robots') ?? '')) {
+    fail('meta', `dist/${demoRel} deve conter <meta name="robots" content="noindex" />.`);
+    metaErrors += 1;
+  }
+}
+
+// Indexable pages checks
+const requiredOg = [
+  'og:title',
+  'og:description',
+  'og:type',
+  'og:url',
+  'og:image',
+  'og:image:width',
+  'og:image:height',
+  'og:image:alt',
+];
+const requiredTwitter = ['twitter:card', 'twitter:title', 'twitter:description', 'twitter:image', 'twitter:image:alt'];
+
+for (const { rel, raw, stripped } of pageData.values()) {
+  if (rel === '404.html') continue;
+  const { byName, byProp } = extractMetaMap(stripped);
+  const links = extractLinkMap(stripped);
+
+  if (/noindex/i.test(byName.get('robots') ?? '')) {
+    fail('meta', `${rel} não deve conter noindex.`);
+    metaErrors += 1;
+  }
+  if (!links.some((l) => l.rel.toLowerCase() === 'canonical' && l.href?.startsWith(SITE_ORIGIN))) {
+    fail('meta', `${rel}: link canonical ausente ou inválido.`);
+    metaErrors += 1;
+  }
+  if (!links.some((l) => l.rel.toLowerCase() === 'sitemap' && l.href === '/sitemap.xml')) {
+    fail('meta', `${rel}: <link rel="sitemap" href="/sitemap.xml" /> ausente.`);
+    metaErrors += 1;
+  }
+  if (!byName.get('author')?.trim()) {
+    fail('meta', `${rel}: meta author ausente.`);
+    metaErrors += 1;
+  }
+  if (!byName.get('theme-color')?.trim()) {
+    fail('meta', `${rel}: meta theme-color ausente.`);
+    metaErrors += 1;
+  }
+  for (const key of requiredOg) {
+    if (!byProp.get(key)?.trim()) {
+      fail('meta', `${rel}: meta ${key} ausente.`);
+      metaErrors += 1;
+    }
+  }
+  for (const key of requiredTwitter) {
+    if (!byName.get(key)?.trim()) {
+      fail('meta', `${rel}: meta ${key} ausente.`);
+      metaErrors += 1;
+    }
+  }
+
+  // Verify og:image file & dimensions
+  const ogImageUrl = byProp.get('og:image') ?? '';
+  if (ogImageUrl.startsWith(SITE_ORIGIN)) {
+    const ogPathname = new URL(ogImageUrl).pathname;
+    const ogFile = resolveDistPath(ogPathname);
+    if (!exists(ogFile)) {
+      fail('meta', `${rel}: arquivo og:image ausente em dist (${ogPathname}).`);
+      metaErrors += 1;
+    } else {
+      const actual = getImageDimensions(ogFile);
+      const declaredW = Number(byProp.get('og:image:width'));
+      const declaredH = Number(byProp.get('og:image:height'));
+      if (actual.width !== declaredW || actual.height !== declaredH) {
+        fail(
+          'meta',
+          `${rel}: dimensões OG divergentes (declarado ${declaredW}×${declaredH}, real ${actual.width}×${actual.height} em ${ogPathname}).`,
+        );
+        metaErrors += 1;
+      }
+    }
+  }
+
+  // Verify JSON-LD
+  let ldItems = [];
+  try {
+    ldItems = extractJsonLd(raw);
+  } catch (err) {
+    fail('jsonld', `${rel}: JSON-LD inválido (${err.message}).`);
+    metaErrors += 1;
+  }
+  const types = ldItems.map((i) => i?.['@type']);
+  if (rel === 'index.html') {
+    if (!types.includes('Person') || !types.includes('WebSite')) {
+      fail('jsonld', `index.html deve conter JSON-LD Person e WebSite (encontrado: ${types.join(', ')}).`);
+      metaErrors += 1;
+    }
+  } else {
+    const sw = ldItems.find((i) => i?.['@type'] === 'SoftwareSourceCode');
+    if (!sw) {
+      fail('jsonld', `${rel}: JSON-LD SoftwareSourceCode ausente.`);
+      metaErrors += 1;
+    } else {
+      if (!sw.author) {
+        fail('jsonld', `${rel}: SoftwareSourceCode sem author.`);
+        metaErrors += 1;
+      }
+      if (!sw.programmingLanguage || (Array.isArray(sw.programmingLanguage) && sw.programmingLanguage.length === 0)) {
+        fail('jsonld', `${rel}: SoftwareSourceCode sem programmingLanguage.`);
+        metaErrors += 1;
+      }
+    }
+    if (!types.includes('BreadcrumbList')) {
+      fail('jsonld', `${rel}: JSON-LD BreadcrumbList ausente.`);
+      metaErrors += 1;
+    }
+  }
+}
+
+if (metaErrors === 0) {
+  pass('Metadados OG/canonical/noindex/JSON-LD', `${siteHtmlRels.length} páginas do site + 2 demos validadas`);
+}
+
+// ---------------------------------------------------------------------------
+// 5. sitemap.xml with <lastmod>
+// ---------------------------------------------------------------------------
+let sitemapErrors = 0;
+const sitemapPath = path.join(DIST, 'sitemap.xml');
+const expectedUrls = [`${SITE_ORIGIN}/`, ...projectSlugs.map((slug) => `${SITE_ORIGIN}/projetos/${slug}/`)];
+
+if (exists(sitemapPath)) {
+  const sxml = readUtf8(sitemapPath);
+  if (/\/404(?:\.html|\/)/.test(sxml)) {
+    fail('sitemap', 'sitemap.xml não deve listar 404.');
+    sitemapErrors += 1;
+  }
+  if (/\/demos\//.test(sxml)) {
+    fail('sitemap', 'sitemap.xml não deve listar /demos/.');
+    sitemapErrors += 1;
+  }
+  const urlEntries = new Map();
+  const blockRe = /<url>\s*([\s\S]*?)\s*<\/url>/g;
+  let m;
+  while ((m = blockRe.exec(sxml)) !== null) {
+    const locMatch = m[1].match(/<loc>([^<]+)<\/loc>/);
+    const modMatch = m[1].match(/<lastmod>([^<]+)<\/lastmod>/);
+    if (locMatch) {
+      urlEntries.set(locMatch[1].trim(), modMatch ? modMatch[1].trim() : null);
+    }
+  }
+  for (const url of expectedUrls) {
+    if (!urlEntries.has(url)) {
+      fail('sitemap', `URL esperada ausente no sitemap.xml: ${url}`);
+      sitemapErrors += 1;
+      continue;
+    }
+    const lastmod = urlEntries.get(url);
+    if (!lastmod || !ISO_DATE_RE.test(lastmod)) {
+      fail('sitemap', `URL sem <lastmod> YYYY-MM-DD válido no sitemap.xml: ${url} (${lastmod})`);
+      sitemapErrors += 1;
+    }
+  }
+}
+
+if (sitemapErrors === 0) {
+  pass('sitemap.xml com <lastmod>', `${expectedUrls.length} URLs válidas sem 404 nem /demos/`);
+}
+
+// ---------------------------------------------------------------------------
+// 6. KaTeX version parity
+// ---------------------------------------------------------------------------
+let katexErrors = 0;
+const nmKatexPkgPath = path.join(ROOT, 'node_modules', 'katex', 'package.json');
+const nmKatexCssPath = path.join(ROOT, 'node_modules', 'katex', 'dist', 'katex.min.css');
+const pubKatexCssPath = path.join(ROOT, 'public', 'vendor', 'katex', 'katex.min.css');
+const nmFontsDir = path.join(ROOT, 'node_modules', 'katex', 'dist', 'fonts');
+const pubFontsDir = path.join(ROOT, 'public', 'vendor', 'katex', 'fonts');
+
+const katexVersion = JSON.parse(readUtf8(nmKatexPkgPath)).version;
+const normalizeKatexBody = (css) => css.replace(/\r\n/g, '\n').replace(/@font-face\{[^}]*\}/g, '').trim();
+
+const nmBody = normalizeKatexBody(readUtf8(nmKatexCssPath));
+const pubBody = normalizeKatexBody(readUtf8(pubKatexCssPath));
+const distBody = normalizeKatexBody(readUtf8(distKatexCssPath));
+
+if (pubBody !== nmBody) {
+  fail('katex', `public/vendor/katex/katex.min.css diverge de node_modules/katex (${katexVersion}).`);
+  katexErrors += 1;
+}
+if (distBody !== nmBody) {
+  fail('katex', `dist/vendor/katex/katex.min.css diverge de node_modules/katex (${katexVersion}).`);
+  katexErrors += 1;
+}
+
+const nmFonts = fs.readdirSync(nmFontsDir).filter((f) => f.endsWith('.woff2')).sort();
+const pubFonts = fs.readdirSync(pubFontsDir).filter((f) => f.endsWith('.woff2')).sort();
+
+if (JSON.stringify(nmFonts) !== JSON.stringify(pubFonts)) {
+  fail('katex', `Lista de fontes .woff2 diverge entre node_modules (${nmFonts.length}) e public/vendor/katex/fonts (${pubFonts.length}).`);
+  katexErrors += 1;
+} else {
+  for (const fontFile of nmFonts) {
+    if (sha256File(path.join(nmFontsDir, fontFile)) !== sha256File(path.join(pubFontsDir, fontFile))) {
+      fail('katex', `Hash SHA-256 divergente na fonte ${fontFile}.`);
+      katexErrors += 1;
+    }
+  }
+}
+
+if (katexErrors === 0) {
+  pass('Paridade KaTeX', `v${katexVersion} (CSS e ${nmFonts.length} fontes .woff2 idênticas)`);
+}
+
+// ---------------------------------------------------------------------------
+// Report
+// ---------------------------------------------------------------------------
+console.log('=== Verificação pós-build (verify-dist) ===');
+for (const line of checks) {
+  console.log(line);
+}
+
+if (errors.length > 0) {
+  console.error(`\nFALHA: ${errors.length} erro(s) encontrado(s):`);
+  for (const err of errors) {
+    console.error(`  - ${err}`);
+  }
+  process.exit(1);
+}
+
+console.log(`\nSUCESSO: ${checks.length}/${checks.length} verificações passaram (0 erros).`);

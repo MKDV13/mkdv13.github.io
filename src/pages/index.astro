@@ -66,10 +66,45 @@ function getShortDownloadLabel(d: (typeof allProjetos)[number]['data']): string 
   }
   return `↓ .zip (${d.branchPadrao})`;
 }
+const pageDescription =
+  'Central pessoal de projetos de Matheus Kennedy (Licenciatura em Física, FCT/UNESP). Explicações claras, como cada projeto funciona e download facilitado.';
+const siteUrl = (Astro.site ?? new URL('https://mkdv13.github.io')).toString().replace(/\/$/, '');
+const homeJsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    '@id': `${siteUrl}/#person`,
+    name: 'Matheus Kennedy',
+    alternateName: 'MKDV13',
+    url: `${siteUrl}/`,
+    email: 'mailto:matheus.kennedy@unesp.br',
+    affiliation: {
+      '@type': 'CollegeOrUniversity',
+      name: 'Faculdade de Ciências e Tecnologia (FCT/UNESP) — Presidente Prudente',
+    },
+    sameAs: [
+      'https://github.com/MKDV13',
+      'https://lattes.cnpq.br/1755976385496526',
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    '@id': `${siteUrl}/#website`,
+    name: 'Matheus Kennedy — Central de Projetos',
+    url: `${siteUrl}/`,
+    inLanguage: 'pt-BR',
+    description: pageDescription,
+    author: {
+      '@id': `${siteUrl}/#person`,
+    },
+  },
+];
 ---
 <BaseLayout
   title="Matheus Kennedy — Central de Projetos"
-  description="Central pessoal de projetos de Matheus Kennedy (Licenciatura em Física, FCT/UNESP). Explicações claras, como cada projeto funciona e download facilitado."
+  description={pageDescription}
+  jsonLd={homeJsonLd}
 >
   <header class="masthead">
     <div>

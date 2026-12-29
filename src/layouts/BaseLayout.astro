@@ -6,8 +6,12 @@ interface Props {
   description: string;
   hasMath?: boolean;
   ogImage?: string;
+  ogImageWidth?: number;
+  ogImageHeight?: number;
+  ogImageAlt?: string;
   ogType?: string;
   noindex?: boolean;
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
 
 const {
@@ -15,13 +19,18 @@ const {
   description,
   hasMath = false,
   ogImage = '/og-home.png',
+  ogImageWidth = 1200,
+  ogImageHeight = 630,
+  ogImageAlt = 'Matheus Kennedy — Central de Projetos (FCT/UNESP)',
   ogType = 'website',
   noindex = false,
+  jsonLd,
 } = Astro.props;
 
 const siteBase = Astro.site ?? new URL('https://mkdv13.github.io');
 const canonicalUrl = new URL(Astro.url.pathname, siteBase).toString();
 const resolvedOgImage = new URL(ogImage, siteBase).toString();
+const jsonLdList = !noindex && jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 ---
 <!doctype html>
 <html lang="pt-BR" data-theme="light">
@@ -29,33 +38,51 @@ const resolvedOgImage = new URL(ogImage, siteBase).toString();
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
+    <meta name="author" content="Matheus Kennedy" />
     <title>{title}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="sitemap" href="/sitemap.xml" />
     {!noindex && <link rel="canonical" href={canonicalUrl} />}
     {noindex && <meta name="robots" content="noindex" />}
-    <meta name="theme-color" content="#F6F4EE" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0D1219" media="(prefers-color-scheme: dark)" />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:type" content={ogType} />
-    <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:image" content={resolvedOgImage} />
-    <meta property="og:locale" content="pt_BR" />
-    <meta property="og:site_name" content="Matheus Kennedy — Central de Projetos" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={resolvedOgImage} />
+    <meta name="theme-color" content="#F6F4EE" />
+    {!noindex && (
+      <>
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:type" content={ogType} />
+        <meta property="og:url" content={canonicalUrl} />
+        <meta property="og:image" content={resolvedOgImage} />
+        <meta property="og:image:width" content={String(ogImageWidth)} />
+        <meta property="og:image:height" content={String(ogImageHeight)} />
+        <meta property="og:image:alt" content={ogImageAlt} />
+        <meta property="og:locale" content="pt_BR" />
+        <meta property="og:site_name" content="Matheus Kennedy — Central de Projetos" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={description} />
+        <meta name="twitter:image" content={resolvedOgImage} />
+        <meta name="twitter:image:alt" content={ogImageAlt} />
+      </>
+    )}
+    {jsonLdList.map((item) => (
+      <script type="application/ld+json" set:html={JSON.stringify(item).replace(/</g, '\\u003c')} />
+    ))}
     {hasMath && <link rel="stylesheet" href="/vendor/katex/katex.min.css" />}
     <script is:inline>
       (function () {
         try {
           var saved = localStorage.getItem('mk-tema');
+          var theme = 'light';
           if (saved === 'light' || saved === 'dark') {
-            document.documentElement.setAttribute('data-theme', saved);
+            theme = saved;
           } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-            document.documentElement.setAttribute('data-theme', 'dark');
+            theme = 'dark';
+          }
+          document.documentElement.setAttribute('data-theme', theme);
+          var metaTheme = document.querySelector('meta[name="theme-color"]');
+          if (metaTheme) {
+            metaTheme.setAttribute('content', theme === 'dark' ? '#0D1219' : '#F6F4EE');
           }
         } catch (e) {}
       })();
@@ -114,16 +141,35 @@ const resolvedOgImage = new URL(ogImage, siteBase).toString();
         var html = document.documentElement;
         var themeBtn = document.getElementById('themeToggle');
         var themeText = document.getElementById('themeText');
+        var metaTheme = document.querySelector('meta[name="theme-color"]');
         function syncTheme() {
           var isDark = html.getAttribute('data-theme') === 'dark';
+          var current = isDark ? 'dark' : 'light';
           if (themeBtn) {
             themeBtn.setAttribute('aria-label', isDark ? 'Mudar para tema claro' : 'Mudar para tema escuro');
           }
           if (themeText) {
             themeText.textContent = isDark ? 'Claro' : 'Escuro';
           }
+          if (metaTheme) {
+            metaTheme.setAttribute('content', isDark ? '#0D1219' : '#F6F4EE');
+          }
+          window.dispatchEvent(new CustomEvent('mk-theme-change', { detail: { theme: current } }));
         }
         syncTheme();
+        if (window.matchMedia) {
+          var mq = window.matchMedia('(prefers-color-scheme: dark)');
+          var onSchemeChange = function (ev) {
+            var saved = null;
+            try { saved = localStorage.getItem('mk-tema'); } catch (e) {}
+            if (saved === 'light' || saved === 'dark') return;
+            html.setAttribute('data-theme', ev.matches ? 'dark' : 'light');
+            syncTheme();
+          };
+          if (typeof mq.addEventListener === 'function') {
+            mq.addEventListener('change', onSchemeChange);
+          }
+        }
         if (themeBtn) {
           themeBtn.addEventListener('click', function () {
             var next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';

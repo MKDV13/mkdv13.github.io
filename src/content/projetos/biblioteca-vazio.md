@@ -48,7 +48,6 @@ galeria:
   - src: "../../assets/projetos/biblioteca-vazio-relogio.png"
     alt: "Relógio de tambor em latão com pergaminho retrátil de estatísticas aberto"
     legenda: "Relógio de tambor em latão (DeskClockRig): hora real do sistema com pergaminho retrátil de estatísticas."
-esquema: "biblioteca"
 ---
 
 ## O problema que resolve

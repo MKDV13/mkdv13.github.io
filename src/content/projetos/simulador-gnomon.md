@@ -44,7 +44,6 @@ galeria:
   - src: "../../assets/projetos/gnomon-base-bussola.jpeg"
     alt: "Fotografia da base circular giratória impressa em 3D com uma bússola encaixada no berço-guia"
     legenda: "Base circular graduada com berço-guia dedicado para alinhar a bússola escolar sem interferência metálica."
-esquema: "gnomon"
 ---
 
 ## Por que criei este simulador

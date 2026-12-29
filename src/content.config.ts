@@ -49,7 +49,7 @@ const projetos = defineCollection({
           }),
         )
         .default([]),
-      esquema: z.enum(['handwrite', 'labsuite', 'kenthy', 'biblioteca', 'faraday', 'gnomon']),
+      atualizadoEm: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     }),
 });
 

@@ -48,7 +48,6 @@ galeria:
   - src: "../../assets/projetos/handwrite-folha-guia.png"
     alt: "Folha-guia A4 gerada pelo handwrite-py com quatro quadrados pretos fiduciais nos cantos, barra binária OMR de 14 células no topo e grade de células com linha de base tracejada"
     legenda: "Folha-guia A4 gerada automaticamente por gerar_folha.py: preserve os 4 quadrados nos cantos e a barra OMR no topo ao escanear."
-esquema: "handwrite"
 ---
 
 ## O problema que resolve

@@ -21,19 +21,103 @@ const d = proj.data;
 const { Content, headings } = await render(proj);
 const tocHeadings = headings.filter((h) => h.depth === 2);
 const galleryItems = [d.capturaPrincipal, ...d.galeria];
+const targetOgWidth = Math.min(1200, d.capturaPrincipal.src.width);
 const ogImg = await getImage({
   src: d.capturaPrincipal.src,
-  width: Math.min(1200, d.capturaPrincipal.src.width),
+  width: targetOgWidth,
   format: 'jpeg',
   quality: 82,
 });
+const rawOgW = Number(ogImg.attributes.width);
+const rawOgH = Number(ogImg.attributes.height);
+const ogImageWidth = Number.isFinite(rawOgW) && rawOgW > 0 ? Math.round(rawOgW) : targetOgWidth;
+const ogImageHeight =
+  Number.isFinite(rawOgH) && rawOgH > 0
+    ? Math.round(rawOgH)
+    : Math.round((d.capturaPrincipal.src.height / d.capturaPrincipal.src.width) * ogImageWidth);
+
+function extractProgrammingLanguages(tecnologias: string[]): string[] {
+  const rules: Array<[RegExp, string]> = [
+    [/\bpython\b/i, 'Python'],
+    [/\bgdscript\b/i, 'GDScript'],
+    [/\bglsl\b/i, 'GLSL'],
+    [/\brust\b/i, 'Rust'],
+    [/\btypescript\b/i, 'TypeScript'],
+    [/\b(?:javascript|js)\b/i, 'JavaScript'],
+    [/\bhtml5?\b/i, 'HTML'],
+    [/\bcss3?\b/i, 'CSS'],
+    [/\blatex\b/i, 'LaTeX'],
+  ];
+  const langs = new Set<string>();
+  for (const tech of tecnologias) {
+    for (const [rx, label] of rules) {
+      if (rx.test(tech)) langs.add(label);
+    }
+  }
+  return langs.size > 0 ? Array.from(langs) : tecnologias;
+}
+
+const siteBase = Astro.site ?? new URL('https://mkdv13.github.io');
+const siteUrl = siteBase.toString().replace(/\/$/, '');
+const canonicalUrl = new URL(Astro.url.pathname, siteBase).toString();
+const resolvedOgImage = new URL(ogImg.src, siteBase).toString();
+const licenseValue = d.licenca === 'MIT' ? 'https://opensource.org/license/mit' : d.licenca;
+const projectJsonLd: Array<Record<string, unknown>> = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareSourceCode',
+    name: d.titulo,
+    description: d.resumo,
+    url: canonicalUrl,
+    image: resolvedOgImage,
+    inLanguage: 'pt-BR',
+    programmingLanguage: extractProgrammingLanguages(d.tecnologias),
+    author: {
+      '@type': 'Person',
+      '@id': `${siteUrl}/#person`,
+      name: 'Matheus Kennedy',
+      url: `${siteUrl}/`,
+    },
+    ...(d.versao ? { softwareVersion: d.versao } : {}),
+    ...(d.publico && d.repoUrl ? { codeRepository: d.repoUrl } : {}),
+    ...(licenseValue ? { license: licenseValue } : {}),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Início',
+        item: `${siteUrl}/`,
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: d.categoria === 'principal' ? 'Projetos principais' : 'Simuladores de seminários',
+        item: `${siteUrl}/${d.categoria === 'principal' ? '#principais' : '#seminarios'}`,
+      },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: d.titulo,
+        item: `${siteUrl}/projetos/${proj.id}/`,
+      },
+    ],
+  },
+];
 ---
 <BaseLayout
   title={`${d.titulo} — Matheus Kennedy`}
   description={d.resumo}
   hasMath={d.hasMath}
   ogImage={ogImg.src}
+  ogImageWidth={ogImageWidth}
+  ogImageHeight={ogImageHeight}
+  ogImageAlt={d.capturaPrincipal.alt}
   ogType="article"
+  jsonLd={projectJsonLd}
 >
   <nav class="breadcrumb" aria-label="Caminho de navegação">
     <a href="/">← Início</a>
@@ -102,25 +186,32 @@ const ogImg = await getImage({
         downloadExtraRotulo={d.downloadExtraRotulo}
         avisoDownload={d.avisoDownload}
         demoUrl={d.demoUrl}
+        demoAnchor={d.demoUrl ? '#demo' : undefined}
         demoOnlineUrl={d.demoOnlineUrl}
       />
     </div>
   </section>
 
   {d.demoUrl && (
-    <section class="demo-panel" aria-labelledby="tit-demo">
+    <section class="demo-panel" id="demo" aria-labelledby="tit-demo">
       <div class="demo-head">
         <h2 id="tit-demo">Demonstração interativa no navegador</h2>
         <div class="actions">
+          <button type="button" class="btn btn-sm" id="unloadDemoBtn" hidden>
+            Descarregar simulador
+          </button>
+          <button type="button" class="btn btn-sm" id="fullscreenDemoBtn" aria-pressed="false" hidden>
+            Tela cheia
+          </button>
           <a class="btn btn-sm" href={d.demoUrl} target="_blank" rel="noopener noreferrer">
-            Abrir em tela cheia ↗
+            Abrir em nova aba ↗
           </a>
         </div>
       </div>
       <div class="demo-body">
         <div class="demo-placeholder" id="demoPlaceholder">
           <p>
-            Este simulador é um arquivo HTML único 100% offline. Clique abaixo para carregá-lo aqui dentro da página ou use o botão acima para abrir em tela cheia (recomendado em projetores e celulares).
+            Este simulador é um arquivo HTML único 100% offline. Clique abaixo para carregá-lo aqui dentro da página (com controle de tela cheia) ou use "Abrir em nova aba ↗" acima (recomendado em projetores e celulares).
           </p>
           <button
             type="button"
@@ -251,6 +342,7 @@ const ogImg = await getImage({
       downloadExtraRotulo={d.downloadExtraRotulo}
       avisoDownload={d.avisoDownload}
       demoUrl={d.demoUrl}
+      demoAnchor={d.demoUrl ? '#demo' : undefined}
       demoOnlineUrl={d.demoOnlineUrl}
     />
   </section>
@@ -282,22 +374,148 @@ const ogImg = await getImage({
 
   <script is:inline>
     (function () {
+      var demoPanel = document.getElementById('demo');
       var loadBtn = document.getElementById('loadDemoBtn');
+      var unloadBtn = document.getElementById('unloadDemoBtn');
+      var fullscreenBtn = document.getElementById('fullscreenDemoBtn');
       var placeholder = document.getElementById('demoPlaceholder');
       var container = document.getElementById('demoContainer');
       if (loadBtn && placeholder && container) {
+        var activeIframe = null;
+        var demoSrc = loadBtn.getAttribute('data-demo-src') || '';
+        var demoTitle = loadBtn.getAttribute('data-demo-title') || 'Simulador interativo';
+
+        function getSiteTheme() {
+          return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        }
+
+        function persistDemoThemeKeys(theme) {
+          try {
+            localStorage.setItem('faraday_theme_v1', theme);
+            localStorage.setItem('gnomon_theme_v2', theme);
+          } catch (e) {}
+        }
+
+        function syncDemoTheme(iframe, theme) {
+          persistDemoThemeKeys(theme);
+          if (!iframe) return;
+          try {
+            var doc = iframe.contentDocument;
+            if (!doc || !doc.documentElement) return;
+            var isGnomon =
+              Boolean(doc.getElementById('themeBtnLabel')) ||
+              (iframe.src || '').indexOf('simulador-gnomon') !== -1;
+            var targetIsDark = theme === 'dark';
+            if (isGnomon) {
+              var gnomonIsDark = doc.documentElement.classList.contains('dark');
+              if (gnomonIsDark !== targetIsDark) {
+                var gnomonBtn = doc.getElementById('btnTheme');
+                if (gnomonBtn && typeof gnomonBtn.click === 'function') {
+                  gnomonBtn.click();
+                } else {
+                  doc.documentElement.classList.toggle('dark', targetIsDark);
+                }
+              }
+              doc.documentElement.setAttribute('data-theme', theme);
+            } else {
+              var faradayIsDark = doc.documentElement.getAttribute('data-theme') === 'dark';
+              if (faradayIsDark !== targetIsDark) {
+                var faradayBtn = doc.getElementById('btnTheme');
+                if (faradayBtn && typeof faradayBtn.click === 'function') {
+                  faradayBtn.click();
+                } else {
+                  doc.documentElement.setAttribute('data-theme', theme);
+                }
+              }
+            }
+          } catch (e) {}
+        }
+
+        function syncFullscreenBtn() {
+          if (!fullscreenBtn) return;
+          var inFs = Boolean(demoPanel && document.fullscreenElement === demoPanel);
+          fullscreenBtn.textContent = inFs ? 'Sair da tela cheia' : 'Tela cheia';
+          fullscreenBtn.setAttribute('aria-pressed', String(inFs));
+        }
+
+        function openDemoFallback() {
+          if (!demoSrc) return;
+          window.open(demoSrc, '_blank', 'noopener,noreferrer');
+          if (window.__mkToast) {
+            window.__mkToast('Tela cheia nativa indisponível; simulador aberto em nova aba.');
+          }
+        }
+
         loadBtn.addEventListener('click', function () {
-          var src = loadBtn.getAttribute('data-demo-src');
-          var title = loadBtn.getAttribute('data-demo-title') || 'Simulador interativo';
+          var theme = getSiteTheme();
+          persistDemoThemeKeys(theme);
+          container.textContent = '';
           var iframe = document.createElement('iframe');
           iframe.className = 'demo-frame';
-          iframe.src = src;
-          iframe.title = title;
+          iframe.title = demoTitle;
           iframe.setAttribute('loading', 'eager');
           iframe.setAttribute('allowfullscreen', '');
+          iframe.addEventListener('load', function () {
+            if (activeIframe === iframe) {
+              syncDemoTheme(iframe, getSiteTheme());
+            }
+          });
+          iframe.src = demoSrc;
           container.appendChild(iframe);
+          activeIframe = iframe;
           container.hidden = false;
           placeholder.hidden = true;
+          if (unloadBtn) unloadBtn.hidden = false;
+          if (fullscreenBtn) fullscreenBtn.hidden = false;
+          syncFullscreenBtn();
+        });
+
+        if (unloadBtn) {
+          unloadBtn.addEventListener('click', function () {
+            if (demoPanel && document.fullscreenElement === demoPanel && document.exitFullscreen) {
+              var exitRes = document.exitFullscreen();
+              if (exitRes && typeof exitRes.catch === 'function') exitRes.catch(function () {});
+            }
+            if (activeIframe) {
+              activeIframe.src = 'about:blank';
+              activeIframe = null;
+            }
+            container.textContent = '';
+            container.hidden = true;
+            placeholder.hidden = false;
+            unloadBtn.hidden = true;
+            if (fullscreenBtn) fullscreenBtn.hidden = true;
+            syncFullscreenBtn();
+            if (typeof loadBtn.focus === 'function') loadBtn.focus();
+          });
+        }
+
+        if (fullscreenBtn) {
+          fullscreenBtn.addEventListener('click', function () {
+            if (demoPanel && document.fullscreenElement === demoPanel && document.exitFullscreen) {
+              var exitRes = document.exitFullscreen();
+              if (exitRes && typeof exitRes.catch === 'function') exitRes.catch(function () {});
+              return;
+            }
+            if (demoPanel && typeof demoPanel.requestFullscreen === 'function') {
+              var reqRes = demoPanel.requestFullscreen();
+              if (reqRes && typeof reqRes.catch === 'function') {
+                reqRes.catch(openDemoFallback);
+              }
+            } else {
+              openDemoFallback();
+            }
+          });
+        }
+
+        document.addEventListener('fullscreenchange', syncFullscreenBtn);
+
+        window.addEventListener('mk-theme-change', function (ev) {
+          if (!activeIframe) return;
+          var nextTheme = ev && ev.detail && (ev.detail.theme === 'dark' || ev.detail.theme === 'light')
+            ? ev.detail.theme
+            : getSiteTheme();
+          syncDemoTheme(activeIframe, nextTheme);
         });
       }
 

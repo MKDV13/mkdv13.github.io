@@ -14,6 +14,7 @@ interface Props {
   downloadExtraRotulo?: string;
   avisoDownload?: string;
   demoUrl?: string;
+  demoAnchor?: string;
   demoOnlineUrl?: string;
   compacto?: boolean;
   mostrarLinkPagina?: string;
@@ -34,6 +35,7 @@ const {
   downloadExtraRotulo,
   avisoDownload,
   demoUrl,
+  demoAnchor,
   demoOnlineUrl,
   compacto = false,
   mostrarLinkPagina,
@@ -52,9 +54,13 @@ const isExternalExtra = Boolean(downloadExtraUrl && /^https?:\/\//i.test(downloa
 ---
 <div class="download-actions-wrap">
   <div class="actions">
-    {demoUrl && (
+    {demoAnchor ? (
+      <a class={`btn btn-demo ${compacto ? 'btn-sm' : ''}`} href={demoAnchor}>
+        ▶ Testar nesta página
+      </a>
+    ) : demoUrl && (
       <a class={`btn btn-demo ${compacto ? 'btn-sm' : ''}`} href={demoUrl} target="_blank" rel="noopener noreferrer">
-        ▶ Testar no navegador
+        ▶ Abrir simulador ↗
       </a>
     )}
 
@@ -90,7 +96,7 @@ const isExternalExtra = Boolean(downloadExtraUrl && /^https?:\/\//i.test(downloa
 
     {publico && demoOnlineUrl && !compacto && (
       <a class="btn" href={demoOnlineUrl} target="_blank" rel="noopener noreferrer">
-        GitHub Pages ↗
+        Repositório Pages ↗
       </a>
     )}
 

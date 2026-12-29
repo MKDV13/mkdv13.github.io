@@ -8,12 +8,22 @@
     "start": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "check": "astro check",
+    "verify": "node scripts/verify-dist.mjs"
   },
   "dependencies": {
     "astro": "^5.7.0",
     "katex": "^0.16.21",
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^26.6.12",
+    "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "@emnapi/runtime": "2.0.0-beta.3"
   }
 }

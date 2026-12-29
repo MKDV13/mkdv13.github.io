@@ -100,7 +100,6 @@ capturaPrincipal:
   alt: "Descrição objetiva do que aparece na captura"
   legenda: "Legenda exibida abaixo da figura e no lightbox."
 galeria: []
-esquema: "handwrite"            # enum atual em src/content.config.ts
 ---
 
 ## O problema que resolve

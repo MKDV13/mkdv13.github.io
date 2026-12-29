@@ -34,7 +34,6 @@ galeria:
   - src: "../../assets/projetos/inducao-faraday-escuro.png"
     alt: "Simulador de Indução Eletromagnética em tema Escuro com a camada pedagógica da Lei de Lenz ativada, mostrando polos induzidos N e S, vetor B_ind e seta de repulsão"
     legenda: "Tema Escuro (tecla T) com a camada Lei de Lenz (tecla L) ligada, exibindo polos induzidos, vetor B_ind e força de repulsão."
-esquema: "faraday"
 ---
 
 ## Por que criei este simulador

@@ -39,7 +39,6 @@ galeria:
   - src: "../../assets/projetos/lab-suite-bode-origin.png"
     alt: "Diagrama de Bode comparativo (módulo de impedância e fase versus frequência em escala logarítmica) gerado pelo lab-suite com dados sintéticos"
     legenda: "Diagrama de Bode comparativo (|Z| e −Fase vs. frequência) gerado pela mesma análise sintética em core/eis_core.py."
-esquema: "labsuite"
 ---
 
 ## O problema que resolve
