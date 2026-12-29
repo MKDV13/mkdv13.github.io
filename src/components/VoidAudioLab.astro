@@ -1,0 +1,1691 @@
+---
+---
+<section class="void-audio-section" id="laboratorio-audio" aria-labelledby="tit-audio-lab">
+  <div class="section-head">
+    <h2 id="tit-audio-lab"><span class="sec-num" aria-hidden="true">DSP</span>Laboratório de áudio procedural</h2>
+    <span class="section-note">Web Audio API em tempo real · zero arquivos .wav/.ogg</span>
+  </div>
+
+  <void-audio-lab class="void-audio-lab fiducial-box">
+    <div class="void-audio-topbar">
+      <div class="void-audio-status-wrap">
+        <span class="void-audio-dot" aria-hidden="true"></span>
+        <span class="void-audio-status" role="status" aria-live="polite" data-val-status>
+          Em espera · áudio iniciado apenas após interação
+        </span>
+      </div>
+      <button type="button" class="btn btn-sm void-audio-stop" data-val-stop disabled>
+        Parar / Silenciar
+      </button>
+    </div>
+
+    <div class="void-audio-scope">
+      <div class="void-audio-scope-bar">
+        <span>OSCILOSCÓPIO · DOMÍNIO DO TEMPO</span>
+        <span class="void-audio-readout" data-val-readout>LPF 2200 Hz · Limiter −8 dB · Vol 35%</span>
+      </div>
+      <div class="void-audio-scope-wrap">
+        <canvas
+          class="void-audio-canvas"
+          data-val-canvas
+          width="640"
+          height="140"
+          aria-hidden="true"
+        ></canvas>
+      </div>
+    </div>
+
+    <div class="void-audio-grid">
+      <div class="void-audio-panel">
+        <div class="void-audio-panel-title">Humores atmosféricos</div>
+        <div class="void-audio-moods" role="group" aria-label="Humores atmosféricos">
+          <button
+            type="button"
+            class="void-audio-mood"
+            data-mood="vigilia-ambar"
+            aria-pressed="false"
+          >
+            <span class="void-audio-btn-name">Vigília Âmbar</span>
+            <span class="void-audio-btn-desc">Abajur quente e sala silenciosa</span>
+          </button>
+          <button
+            type="button"
+            class="void-audio-mood"
+            data-mood="chuva-fria"
+            aria-pressed="false"
+          >
+            <span class="void-audio-btn-name">Chuva Fria</span>
+            <span class="void-audio-btn-desc">Chuva distante em vidro e pedra</span>
+          </button>
+          <button
+            type="button"
+            class="void-audio-mood"
+            data-mood="silencio-puro"
+            aria-pressed="false"
+          >
+            <span class="void-audio-btn-name">Silêncio Puro</span>
+            <span class="void-audio-btn-desc">Piso acústico mínimo de Vazio Puro</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="void-audio-panel">
+        <div class="void-audio-panel-title">Pads de foley tátil (teclas 1–4)</div>
+        <div class="void-audio-foley-grid" role="group" aria-label="Pads de foley tátil">
+          <button type="button" class="void-audio-pad" data-foley="page-turn">
+            <span class="void-audio-pad-head">
+              <span class="void-audio-btn-name">Virar página</span>
+              <kbd class="void-audio-key" aria-hidden="true">1</kbd>
+            </span>
+            <span class="void-audio-btn-desc">Atrito de papel filtrado</span>
+          </button>
+          <button type="button" class="void-audio-pad" data-foley="wood-step">
+            <span class="void-audio-pad-head">
+              <span class="void-audio-btn-name">Passo em madeira</span>
+              <kbd class="void-audio-key" aria-hidden="true">2</kbd>
+            </span>
+            <span class="void-audio-btn-desc">Ressonância modal de tábua</span>
+          </button>
+          <button type="button" class="void-audio-pad" data-foley="brass-fork">
+            <span class="void-audio-pad-head">
+              <span class="void-audio-btn-name">Diapasão de latão</span>
+              <kbd class="void-audio-key" aria-hidden="true">3</kbd>
+            </span>
+            <span class="void-audio-btn-desc">Parcial batente 440 Hz</span>
+          </button>
+          <button type="button" class="void-audio-pad" data-foley="desk-clock">
+            <span class="void-audio-pad-head">
+              <span class="void-audio-btn-name">Relógio de tambor</span>
+              <kbd class="void-audio-key" aria-hidden="true">4</kbd>
+            </span>
+            <span class="void-audio-btn-desc">Escape duplo tick / tock</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="void-audio-sliders">
+      <div class="void-audio-control">
+        <div class="void-audio-control-head">
+          <label for="valCutoff">Cutoff passa-baixa</label>
+          <output for="valCutoff" data-val-cutoff-out>2200 Hz</output>
+        </div>
+        <input
+          id="valCutoff"
+          type="range"
+          min="400"
+          max="6400"
+          step="50"
+          value="2200"
+          data-val-cutoff
+          aria-valuetext="2200 Hz"
+        />
+      </div>
+
+      <div class="void-audio-control">
+        <div class="void-audio-control-head">
+          <label for="valVolume">Volume mestre</label>
+          <output for="valVolume" data-val-volume-out>35%</output>
+        </div>
+        <input
+          id="valVolume"
+          type="range"
+          min="0"
+          max="100"
+          step="1"
+          value="35"
+          data-val-volume
+          aria-valuetext="35%"
+        />
+      </div>
+    </div>
+
+    <p class="void-audio-footnote">
+      Cadeia DSP: ruído colorido filtrado (pink/brown) + síntese modal amortecida → passa-baixa 2 polos (anti-fadiga) → limiter de segurança (−8 dB) → <code>AnalyserNode</code>. O contexto é suspenso automaticamente ao ocultar a aba ou sair da página.
+    </p>
+  </void-audio-lab>
+</section>
+
+<style is:inline>
+  .void-audio-section {
+    margin-top: 28px;
+  }
+
+  .void-audio-lab {
+    display: block;
+    border: 1px solid var(--rule-strong);
+    background: var(--surface);
+    padding: 18px 20px;
+  }
+
+  .void-audio-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .void-audio-status-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+
+  .void-audio-dot {
+    width: 8px;
+    height: 8px;
+    border: 1px solid var(--rule-strong);
+    background: var(--surface-alt);
+    flex-shrink: 0;
+    transition: background 0.16s ease, border-color 0.16s ease;
+  }
+
+  .void-audio-lab.is-active .void-audio-dot {
+    background: var(--ok);
+    border-color: var(--ok);
+  }
+
+  .void-audio-status {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--ink-muted);
+  }
+
+  .void-audio-lab.is-active .void-audio-status {
+    color: var(--ink);
+  }
+
+  .void-audio-stop:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .void-audio-scope {
+    margin-top: 14px;
+    border: 1px solid var(--rule-strong);
+    background: var(--surface-code);
+  }
+
+  .void-audio-scope-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 6px 10px;
+    background: var(--surface-alt);
+    border-bottom: 1px solid var(--rule);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    color: var(--ink-soft);
+  }
+
+  .void-audio-readout {
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .void-audio-scope-wrap {
+    width: 100%;
+    height: 124px;
+    position: relative;
+  }
+
+  .void-audio-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .void-audio-grid {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 16px;
+  }
+
+  .void-audio-panel-title {
+    font-family: var(--font-mono);
+    font-size: 0.71rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+  }
+
+  .void-audio-moods {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .void-audio-foley-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .void-audio-mood,
+  .void-audio-pad {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--rule-strong);
+    background: var(--bg);
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    font-family: var(--font-sans);
+    transition: border-color 0.14s ease, background 0.14s ease, transform 0.08s ease;
+  }
+
+  .void-audio-mood:hover,
+  .void-audio-pad:hover {
+    border-color: var(--accent);
+    background: var(--surface-alt);
+  }
+
+  .void-audio-mood:focus-visible,
+  .void-audio-pad:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .void-audio-mood[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .void-audio-mood[aria-pressed="true"] .void-audio-btn-name {
+    color: var(--accent);
+  }
+
+  .void-audio-pad.is-triggered {
+    border-color: var(--plot-blue);
+    background: var(--plot-blue-soft);
+    transform: translateY(1px);
+  }
+
+  .void-audio-pad-head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .void-audio-btn-name {
+    font-family: var(--font-mono);
+    font-size: 0.79rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .void-audio-btn-desc {
+    font-size: 0.77rem;
+    color: var(--ink-muted);
+    line-height: 1.35;
+  }
+
+  .void-audio-key {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    line-height: 1;
+    padding: 2px 5px;
+    border: 1px solid var(--rule-strong);
+    background: var(--surface);
+    color: var(--ink-soft);
+  }
+
+  .void-audio-sliders {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--rule);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .void-audio-control {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .void-audio-control-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
+
+  .void-audio-control-head label {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .void-audio-control-head output {
+    color: var(--plot-blue);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .void-audio-control input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+    margin: 0;
+  }
+
+  .void-audio-footnote {
+    margin: 14px 0 0;
+    padding-top: 10px;
+    border-top: 1px dashed var(--rule);
+    font-size: 0.76rem;
+    color: var(--ink-soft);
+    line-height: 1.45;
+  }
+
+  .void-audio-footnote code {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--ink-muted);
+  }
+
+  @media (max-width: 720px) {
+    .void-audio-lab {
+      padding: 14px;
+    }
+
+    .void-audio-grid,
+    .void-audio-sliders {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .void-audio-foley-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .void-audio-scope-wrap {
+      height: 104px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .void-audio-dot,
+    .void-audio-mood,
+    .void-audio-pad {
+      transition: none !important;
+      transform: none !important;
+    }
+  }
+</style>
+
+<script>
+  type MoodId = 'vigilia-ambar' | 'chuva-fria' | 'silencio-puro';
+  type FoleyId = 'page-turn' | 'wood-step' | 'brass-fork' | 'desk-clock';
+
+  interface MoodHandle {
+    id: MoodId;
+    stop: (immediate?: boolean) => void;
+  }
+
+  interface ScopeColors {
+    bg: string;
+    grid: string;
+    axis: string;
+    trace: string;
+    peak: string;
+    text: string;
+  }
+
+  const MOOD_LABELS: Record<MoodId, string> = {
+    'vigilia-ambar': 'Vigília Âmbar',
+    'chuva-fria': 'Chuva Fria',
+    'silencio-puro': 'Silêncio Puro',
+  };
+
+  const FOLEY_LABELS: Record<FoleyId, string> = {
+    'page-turn': 'Virar página',
+    'wood-step': 'Passo em madeira',
+    'brass-fork': 'Diapasão de latão',
+    'desk-clock': 'Relógio de tambor',
+  };
+
+  const FOLEY_KEY_MAP: Record<string, FoleyId> = {
+    '1': 'page-turn',
+    '2': 'wood-step',
+    '3': 'brass-fork',
+    '4': 'desk-clock',
+  };
+
+  class VoidAudioLabElement extends HTMLElement {
+    private initialized = false;
+    private ctx: AudioContext | null = null;
+    private ambientBus: GainNode | null = null;
+    private foleyBus: GainNode | null = null;
+    private lowpass1: BiquadFilterNode | null = null;
+    private lowpass2: BiquadFilterNode | null = null;
+    private masterGain: GainNode | null = null;
+    private analyser: AnalyserNode | null = null;
+    private pinkBuffer: AudioBuffer | null = null;
+    private brownBuffer: AudioBuffer | null = null;
+    private timeData: Uint8Array<ArrayBuffer> | null = null;
+
+    private activeMood: MoodHandle | null = null;
+    private clockTickAlternate = false;
+    private cutoffHz = 2200;
+    private volumePct = 35;
+    private foleyActiveUntilMs = 0;
+    private rafId: number | null = null;
+    private snapshotTimerId: number | null = null;
+    private padTimers = new Map<FoleyId, number>();
+
+    private canvas: HTMLCanvasElement | null = null;
+    private canvasCtx: CanvasRenderingContext2D | null = null;
+    private statusEl: HTMLElement | null = null;
+    private readoutEl: HTMLElement | null = null;
+    private stopBtn: HTMLButtonElement | null = null;
+    private cutoffInput: HTMLInputElement | null = null;
+    private cutoffOut: HTMLOutputElement | null = null;
+    private volumeInput: HTMLInputElement | null = null;
+    private volumeOut: HTMLOutputElement | null = null;
+    private moodButtons: HTMLButtonElement[] = [];
+    private foleyButtons: HTMLButtonElement[] = [];
+
+    private resizeObserver: ResizeObserver | null = null;
+    private reducedMotionQuery: MediaQueryList | null = null;
+    private colors: ScopeColors = {
+      bg: '#F1EEE6',
+      grid: '#D6D0C2',
+      axis: '#827B6A',
+      trace: '#A64B00',
+      peak: '#0B579F',
+      text: '#596271',
+    };
+
+    private readonly handleVisibilityChange = (): void => {
+      if (document.hidden) {
+        this.stopAll('Pausado automaticamente (aba oculta)');
+      }
+    };
+
+    private readonly handlePageHide = (): void => {
+      this.stopAll('Áudio suspenso ao sair da página');
+    };
+
+    private readonly handleThemeChange = (): void => {
+      this.refreshColors();
+      this.drawCurrentFrame();
+    };
+
+    private readonly handleWindowResize = (): void => {
+      this.resizeCanvas();
+      this.drawCurrentFrame();
+    };
+
+    private readonly handleReducedMotionChange = (): void => {
+      if (this.isReducedMotion()) {
+        this.stopRaf();
+        this.drawCurrentFrame();
+      } else if (this.isAudioActive()) {
+        this.ensureRaf();
+      }
+    };
+
+    private readonly handleKeyDown = (ev: KeyboardEvent): void => {
+      if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      const target = ev.target;
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement
+      ) {
+        return;
+      }
+      const foleyId = FOLEY_KEY_MAP[ev.key];
+      if (!foleyId) return;
+      ev.preventDefault();
+      this.triggerFoley(foleyId);
+    };
+
+    connectedCallback(): void {
+      if (this.initialized) return;
+      this.initialized = true;
+
+      this.canvas = this.querySelector<HTMLCanvasElement>('[data-val-canvas]');
+      this.canvasCtx = this.canvas ? this.canvas.getContext('2d') : null;
+      this.statusEl = this.querySelector<HTMLElement>('[data-val-status]');
+      this.readoutEl = this.querySelector<HTMLElement>('[data-val-readout]');
+      this.stopBtn = this.querySelector<HTMLButtonElement>('[data-val-stop]');
+      this.cutoffInput = this.querySelector<HTMLInputElement>('[data-val-cutoff]');
+      this.cutoffOut = this.querySelector<HTMLOutputElement>('[data-val-cutoff-out]');
+      this.volumeInput = this.querySelector<HTMLInputElement>('[data-val-volume]');
+      this.volumeOut = this.querySelector<HTMLOutputElement>('[data-val-volume-out]');
+      this.moodButtons = Array.from(this.querySelectorAll<HTMLButtonElement>('[data-mood]'));
+      this.foleyButtons = Array.from(this.querySelectorAll<HTMLButtonElement>('[data-foley]'));
+
+      this.moodButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-mood') as MoodId | null;
+          if (id) this.toggleMood(id);
+        });
+      });
+
+      this.foleyButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-foley') as FoleyId | null;
+          if (id) this.triggerFoley(id);
+        });
+      });
+
+      if (this.stopBtn) {
+        this.stopBtn.addEventListener('click', () => {
+          this.stopAll('Em espera · áudio silenciado');
+        });
+      }
+
+      if (this.cutoffInput) {
+        this.cutoffHz = Number(this.cutoffInput.value) || 2200;
+        this.cutoffInput.addEventListener('input', () => {
+          if (!this.cutoffInput) return;
+          const next = Math.max(400, Math.min(6400, Number(this.cutoffInput.value) || 2200));
+          this.cutoffHz = next;
+          this.cutoffInput.setAttribute('aria-valuetext', `${next} Hz`);
+          if (this.cutoffOut) this.cutoffOut.textContent = `${next} Hz`;
+          this.updateReadout();
+          if (this.ctx && this.lowpass1 && this.lowpass2) {
+            const now = this.ctx.currentTime;
+            this.lowpass1.frequency.setTargetAtTime(next, now, 0.02);
+            this.lowpass2.frequency.setTargetAtTime(Math.min(7200, next * 1.15), now, 0.02);
+          }
+        });
+      }
+
+      if (this.volumeInput) {
+        this.volumePct = Number(this.volumeInput.value);
+        if (!Number.isFinite(this.volumePct)) this.volumePct = 35;
+        this.volumeInput.addEventListener('input', () => {
+          if (!this.volumeInput) return;
+          const next = Math.max(0, Math.min(100, Number(this.volumeInput.value) || 0));
+          this.volumePct = next;
+          this.volumeInput.setAttribute('aria-valuetext', `${next}%`);
+          if (this.volumeOut) this.volumeOut.textContent = `${next}%`;
+          this.updateReadout();
+          if (this.ctx && this.masterGain) {
+            this.masterGain.gain.setTargetAtTime(this.computeMasterGain(next), this.ctx.currentTime, 0.02);
+          }
+        });
+      }
+
+      this.addEventListener('keydown', this.handleKeyDown);
+      document.addEventListener('visibilitychange', this.handleVisibilityChange);
+      window.addEventListener('pagehide', this.handlePageHide);
+      window.addEventListener('mk-theme-change', this.handleThemeChange);
+
+      if (typeof window.matchMedia === 'function') {
+        this.reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+        if (typeof this.reducedMotionQuery.addEventListener === 'function') {
+          this.reducedMotionQuery.addEventListener('change', this.handleReducedMotionChange);
+        }
+      }
+
+      if (this.canvas && typeof ResizeObserver === 'function') {
+        this.resizeObserver = new ResizeObserver(() => {
+          this.resizeCanvas();
+          this.drawCurrentFrame();
+        });
+        this.resizeObserver.observe(this.canvas);
+      } else {
+        window.addEventListener('resize', this.handleWindowResize, { passive: true });
+      }
+
+      this.refreshColors();
+      this.updateReadout();
+      this.resizeCanvas();
+      this.drawCurrentFrame();
+    }
+
+    disconnectedCallback(): void {
+      this.stopAll('Em espera');
+      this.removeEventListener('keydown', this.handleKeyDown);
+      document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+      window.removeEventListener('pagehide', this.handlePageHide);
+      window.removeEventListener('mk-theme-change', this.handleThemeChange);
+      window.removeEventListener('resize', this.handleWindowResize);
+      if (this.reducedMotionQuery && typeof this.reducedMotionQuery.removeEventListener === 'function') {
+        this.reducedMotionQuery.removeEventListener('change', this.handleReducedMotionChange);
+      }
+      if (this.resizeObserver) {
+        this.resizeObserver.disconnect();
+        this.resizeObserver = null;
+      }
+      this.padTimers.forEach((timerId) => window.clearTimeout(timerId));
+      this.padTimers.clear();
+      if (this.ctx) {
+        const ctxToClose = this.ctx;
+        this.ctx = null;
+        void ctxToClose.close().catch(() => {});
+      }
+    }
+
+    private isReducedMotion(): boolean {
+      return Boolean(this.reducedMotionQuery && this.reducedMotionQuery.matches);
+    }
+
+    private isAudioActive(): boolean {
+      return Boolean(this.activeMood) || performance.now() < this.foleyActiveUntilMs;
+    }
+
+    private computeMasterGain(pct: number): number {
+      if (pct <= 0) return 0;
+      return Math.pow(pct / 100, 1.6) * 0.72;
+    }
+
+    private updateReadout(): void {
+      if (!this.readoutEl) return;
+      this.readoutEl.textContent = `LPF ${this.cutoffHz} Hz · Limiter −8 dB · Vol ${this.volumePct}%`;
+    }
+
+    private setStatus(msg: string, active: boolean): void {
+      if (this.statusEl) {
+        this.statusEl.textContent = msg;
+      }
+      this.classList.toggle('is-active', active);
+      if (this.stopBtn) {
+        this.stopBtn.disabled = !active;
+      }
+    }
+
+    private refreshColors(): void {
+      const styles = getComputedStyle(document.documentElement);
+      const pick = (name: string, fallback: string): string => styles.getPropertyValue(name).trim() || fallback;
+      this.colors = {
+        bg: pick('--surface-code', '#F1EEE6'),
+        grid: pick('--rule', '#D6D0C2'),
+        axis: pick('--rule-strong', '#827B6A'),
+        trace: pick('--accent', '#A64B00'),
+        peak: pick('--plot-blue', '#0B579F'),
+        text: pick('--ink-soft', '#596271'),
+      };
+    }
+
+    private resizeCanvas(): void {
+      if (!this.canvas || !this.canvasCtx) return;
+      const rect = this.canvas.getBoundingClientRect();
+      const width = Math.max(120, Math.round(rect.width || 640));
+      const height = Math.max(80, Math.round(rect.height || 124));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const pixelW = Math.round(width * dpr);
+      const pixelH = Math.round(height * dpr);
+      if (this.canvas.width !== pixelW || this.canvas.height !== pixelH) {
+        this.canvas.width = pixelW;
+        this.canvas.height = pixelH;
+      }
+      this.canvasCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    private ensureAudio(): boolean {
+      if (!this.ctx) {
+        const AudioCtor =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!AudioCtor) {
+          this.setStatus('Web Audio API indisponível neste navegador.', false);
+          return false;
+        }
+        try {
+          const ctx = new AudioCtor();
+          const ambientBus = ctx.createGain();
+          const foleyBus = ctx.createGain();
+          ambientBus.gain.value = 1;
+          foleyBus.gain.value = 1;
+
+          const lowpass1 = ctx.createBiquadFilter();
+          lowpass1.type = 'lowpass';
+          lowpass1.Q.value = 0.707;
+          lowpass1.frequency.value = this.cutoffHz;
+
+          const lowpass2 = ctx.createBiquadFilter();
+          lowpass2.type = 'lowpass';
+          lowpass2.Q.value = 0.707;
+          lowpass2.frequency.value = Math.min(7200, this.cutoffHz * 1.15);
+
+          const masterGain = ctx.createGain();
+          masterGain.gain.value = this.computeMasterGain(this.volumePct);
+
+          const limiter = ctx.createDynamicsCompressor();
+          limiter.threshold.value = -8;
+          limiter.knee.value = 6;
+          limiter.ratio.value = 14;
+          limiter.attack.value = 0.003;
+          limiter.release.value = 0.12;
+
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 1024;
+          analyser.smoothingTimeConstant = 0.82;
+
+          ambientBus.connect(lowpass1);
+          foleyBus.connect(lowpass1);
+          lowpass1.connect(lowpass2);
+          lowpass2.connect(masterGain);
+          masterGain.connect(limiter);
+          limiter.connect(analyser);
+          analyser.connect(ctx.destination);
+
+          this.ctx = ctx;
+          this.ambientBus = ambientBus;
+          this.foleyBus = foleyBus;
+          this.lowpass1 = lowpass1;
+          this.lowpass2 = lowpass2;
+          this.masterGain = masterGain;
+          this.analyser = analyser;
+          this.timeData = new Uint8Array(new ArrayBuffer(analyser.fftSize));
+          this.pinkBuffer = this.createPinkNoiseBuffer(ctx, 4);
+          this.brownBuffer = this.createBrownNoiseBuffer(ctx, 4);
+        } catch {
+          this.setStatus('Não foi possível inicializar o áudio neste navegador.', false);
+          return false;
+        }
+      }
+
+      if (this.ctx.state === 'suspended') {
+        void this.ctx.resume().catch(() => {});
+      }
+      return true;
+    }
+
+    private createPinkNoiseBuffer(ctx: AudioContext, durationSec: number): AudioBuffer {
+      const length = Math.max(1024, Math.floor(ctx.sampleRate * durationSec));
+      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const out = buffer.getChannelData(0);
+
+      let b0 = 0;
+      let b1 = 0;
+      let b2 = 0;
+      let b3 = 0;
+      let b4 = 0;
+      let b5 = 0;
+      let b6 = 0;
+      let maxAbs = 0.0001;
+
+      for (let i = 0; i < length; i += 1) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        b3 = 0.86650 * b3 + white * 0.3104856;
+        b4 = 0.55000 * b4 + white * 0.5329522;
+        b5 = -0.7616 * b5 - white * 0.0168980;
+        const sample = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
+        b6 = white * 0.115926;
+        out[i] = sample;
+        const abs = Math.abs(sample);
+        if (abs > maxAbs) maxAbs = abs;
+      }
+
+      const norm = 0.82 / maxAbs;
+      for (let i = 0; i < length; i += 1) {
+        out[i] *= norm;
+      }
+      this.crossfadeLoopEdges(out, Math.min(2048, Math.floor(length * 0.05)));
+      return buffer;
+    }
+
+    private createBrownNoiseBuffer(ctx: AudioContext, durationSec: number): AudioBuffer {
+      const length = Math.max(1024, Math.floor(ctx.sampleRate * durationSec));
+      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const out = buffer.getChannelData(0);
+
+      let last = 0;
+      let maxAbs = 0.0001;
+
+      for (let i = 0; i < length; i += 1) {
+        const white = Math.random() * 2 - 1;
+        last = (last + 0.024 * white) / 1.024;
+        out[i] = last;
+        const abs = Math.abs(last);
+        if (abs > maxAbs) maxAbs = abs;
+      }
+
+      const norm = 0.85 / maxAbs;
+      for (let i = 0; i < length; i += 1) {
+        out[i] *= norm;
+      }
+      this.crossfadeLoopEdges(out, Math.min(2048, Math.floor(length * 0.05)));
+      return buffer;
+    }
+
+    private crossfadeLoopEdges(data: Float32Array, fadeSamples: number): void {
+      const len = data.length;
+      if (fadeSamples <= 0 || fadeSamples * 2 >= len) return;
+      for (let i = 0; i < fadeSamples; i += 1) {
+        const t = i / fadeSamples;
+        const tailIdx = len - fadeSamples + i;
+        const blended = data[i] * t + data[tailIdx] * (1 - t);
+        data[i] = blended;
+      }
+    }
+
+    private updateMoodButtons(activeId: MoodId | null): void {
+      this.moodButtons.forEach((btn) => {
+        const id = btn.getAttribute('data-mood') as MoodId | null;
+        btn.setAttribute('aria-pressed', String(Boolean(activeId && id === activeId)));
+      });
+    }
+
+    private toggleMood(id: MoodId): void {
+      if (this.activeMood && this.activeMood.id === id) {
+        this.activeMood.stop(false);
+        this.activeMood = null;
+        this.updateMoodButtons(null);
+        const stillRinging = performance.now() < this.foleyActiveUntilMs;
+        if (!stillRinging) {
+          this.setStatus('Em espera · humor desativado', false);
+          this.stopRaf();
+          this.drawCurrentFrame();
+        }
+        return;
+      }
+
+      if (!this.ensureAudio()) return;
+
+      if (this.activeMood) {
+        this.activeMood.stop(false);
+        this.activeMood = null;
+      }
+
+      const next = this.startMood(id);
+      if (!next) return;
+
+      this.activeMood = next;
+      this.updateMoodButtons(id);
+      this.setStatus(`Ativo: ${MOOD_LABELS[id]}`, true);
+
+      if (this.isReducedMotion()) {
+        this.drawCurrentFrame();
+        this.scheduleSnapshot(140);
+      } else {
+        this.ensureRaf();
+      }
+    }
+
+    private startMood(id: MoodId): MoodHandle | null {
+      const ctx = this.ctx;
+      const dest = this.ambientBus;
+      const pink = this.pinkBuffer;
+      const brown = this.brownBuffer;
+      if (!ctx || !dest || !pink || !brown) return null;
+
+      const now = ctx.currentTime;
+      const moodGain = ctx.createGain();
+      moodGain.gain.setValueAtTime(0.0001, now);
+      moodGain.gain.setTargetAtTime(1.0, now, 0.22);
+      moodGain.connect(dest);
+
+      const sources: Array<AudioScheduledSourceNode> = [];
+      const nodes: Array<AudioNode> = [moodGain];
+      let dropletTimer: number | null = null;
+      let stopped = false;
+
+      const trackSource = <T extends AudioScheduledSourceNode>(src: T): T => {
+        sources.push(src);
+        nodes.push(src);
+        return src;
+      };
+
+      const trackNode = <T extends AudioNode>(node: T): T => {
+        nodes.push(node);
+        return node;
+      };
+
+      if (id === 'vigilia-ambar') {
+        // Warm room bed (filtered brown noise + slow filter breath)
+        const brownSrc = trackSource(ctx.createBufferSource());
+        brownSrc.buffer = brown;
+        brownSrc.loop = true;
+
+        const bp = trackNode(ctx.createBiquadFilter());
+        bp.type = 'bandpass';
+        bp.frequency.value = 175;
+        bp.Q.value = 0.85;
+
+        const lp = trackNode(ctx.createBiquadFilter());
+        lp.type = 'lowpass';
+        lp.frequency.value = 420;
+        lp.Q.value = 0.707;
+
+        const lfo = trackSource(ctx.createOscillator());
+        lfo.type = 'sine';
+        lfo.frequency.value = 0.09;
+        const lfoGain = trackNode(ctx.createGain());
+        lfoGain.gain.value = 28;
+        lfo.connect(lfoGain);
+        lfoGain.connect(bp.frequency);
+
+        const bedGain = trackNode(ctx.createGain());
+        bedGain.gain.value = 0.26;
+
+        brownSrc.connect(bp);
+        bp.connect(lp);
+        lp.connect(bedGain);
+        bedGain.connect(moodGain);
+
+        brownSrc.start(now);
+        lfo.start(now);
+
+        // Warm damped modal triad (filtered triangle harmonics, never raw sine)
+        const modalLp = trackNode(ctx.createBiquadFilter());
+        modalLp.type = 'lowpass';
+        modalLp.frequency.value = 360;
+        modalLp.Q.value = 0.707;
+
+        const breathGain = trackNode(ctx.createGain());
+        breathGain.gain.value = 0.055;
+
+        const breathLfo = trackSource(ctx.createOscillator());
+        breathLfo.type = 'sine';
+        breathLfo.frequency.value = 0.14;
+        const breathDepth = trackNode(ctx.createGain());
+        breathDepth.gain.value = 0.015;
+        breathLfo.connect(breathDepth);
+        breathDepth.connect(breathGain.gain);
+
+        const partials: Array<[number, number]> = [
+          [110.0, 0.52],
+          [164.8, 0.30],
+          [220.4, 0.22],
+        ];
+        partials.forEach(([freq, weight]) => {
+          const osc = trackSource(ctx.createOscillator());
+          osc.type = 'triangle';
+          osc.frequency.value = freq;
+          const g = trackNode(ctx.createGain());
+          g.gain.value = weight;
+          osc.connect(g);
+          g.connect(modalLp);
+          osc.start(now);
+        });
+
+        modalLp.connect(breathGain);
+        breathGain.connect(moodGain);
+        breathLfo.start(now);
+
+        // Very soft pink room air
+        const pinkSrc = trackSource(ctx.createBufferSource());
+        pinkSrc.buffer = pink;
+        pinkSrc.loop = true;
+        const airBp = trackNode(ctx.createBiquadFilter());
+        airBp.type = 'bandpass';
+        airBp.frequency.value = 920;
+        airBp.Q.value = 0.9;
+        const airGain = trackNode(ctx.createGain());
+        airGain.gain.value = 0.032;
+        pinkSrc.connect(airBp);
+        airBp.connect(airGain);
+        airGain.connect(moodGain);
+        pinkSrc.start(now);
+      } else if (id === 'chuva-fria') {
+        // Distant rain body (highpass + lowpass filtered pink noise with wind LFO)
+        const pinkSrc = trackSource(ctx.createBufferSource());
+        pinkSrc.buffer = pink;
+        pinkSrc.loop = true;
+
+        const rainHp = trackNode(ctx.createBiquadFilter());
+        rainHp.type = 'highpass';
+        rainHp.frequency.value = 340;
+        rainHp.Q.value = 0.7;
+
+        const rainLp = trackNode(ctx.createBiquadFilter());
+        rainLp.type = 'lowpass';
+        rainLp.frequency.value = 2600;
+        rainLp.Q.value = 0.75;
+
+        const windLfo = trackSource(ctx.createOscillator());
+        windLfo.type = 'sine';
+        windLfo.frequency.value = 0.13;
+        const windDepth = trackNode(ctx.createGain());
+        windDepth.gain.value = 480;
+        windLfo.connect(windDepth);
+        windDepth.connect(rainLp.frequency);
+
+        const rainGain = trackNode(ctx.createGain());
+        rainGain.gain.value = 0.24;
+
+        pinkSrc.connect(rainHp);
+        rainHp.connect(rainLp);
+        rainLp.connect(rainGain);
+        rainGain.connect(moodGain);
+
+        pinkSrc.start(now);
+        windLfo.start(now);
+
+        // Distant thunder/stone floor (filtered brown rumble)
+        const brownSrc = trackSource(ctx.createBufferSource());
+        brownSrc.buffer = brown;
+        brownSrc.loop = true;
+        const rumbleLp = trackNode(ctx.createBiquadFilter());
+        rumbleLp.type = 'lowpass';
+        rumbleLp.frequency.value = 190;
+        rumbleLp.Q.value = 0.7;
+        const rumbleGain = trackNode(ctx.createGain());
+        rumbleGain.gain.value = 0.18;
+
+        brownSrc.connect(rumbleLp);
+        rumbleLp.connect(rumbleGain);
+        rumbleGain.connect(moodGain);
+        brownSrc.start(now);
+
+        // Gentle filtered droplet bursts
+        const scheduleDroplet = (): void => {
+          if (stopped || !this.ctx || this.ctx.state !== 'running') return;
+          const delayMs = 260 + Math.random() * 720;
+          dropletTimer = window.setTimeout(() => {
+            if (stopped || !this.ctx || !this.pinkBuffer) return;
+            const t = this.ctx.currentTime;
+            const dSrc = this.ctx.createBufferSource();
+            dSrc.buffer = this.pinkBuffer;
+            const offset = Math.random() * Math.max(0.1, this.pinkBuffer.duration - 0.12);
+
+            const dBp = this.ctx.createBiquadFilter();
+            dBp.type = 'bandpass';
+            dBp.frequency.value = 1400 + Math.random() * 1400;
+            dBp.Q.value = 7;
+
+            const dGain = this.ctx.createGain();
+            dGain.gain.setValueAtTime(0.0001, t);
+            dGain.gain.linearRampToValueAtTime(0.055 + Math.random() * 0.04, t + 0.003);
+            dGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.022);
+
+            dSrc.connect(dBp);
+            dBp.connect(dGain);
+            dGain.connect(moodGain);
+
+            dSrc.onended = () => {
+              dSrc.disconnect();
+              dBp.disconnect();
+              dGain.disconnect();
+            };
+            dSrc.start(t, offset, 0.03);
+            scheduleDroplet();
+          }, delayMs);
+        };
+        scheduleDroplet();
+      } else {
+        // Silêncio Puro: minimal anechoic room floor
+        const brownSrc = trackSource(ctx.createBufferSource());
+        brownSrc.buffer = brown;
+        brownSrc.loop = true;
+
+        const floorLp = trackNode(ctx.createBiquadFilter());
+        floorLp.type = 'lowpass';
+        floorLp.frequency.value = 140;
+        floorLp.Q.value = 0.7;
+
+        const floorGain = trackNode(ctx.createGain());
+        floorGain.gain.value = 0.075;
+
+        brownSrc.connect(floorLp);
+        floorLp.connect(floorGain);
+        floorGain.connect(moodGain);
+        brownSrc.start(now);
+
+        const pinkSrc = trackSource(ctx.createBufferSource());
+        pinkSrc.buffer = pink;
+        pinkSrc.loop = true;
+
+        const faintBp = trackNode(ctx.createBiquadFilter());
+        faintBp.type = 'bandpass';
+        faintBp.frequency.value = 520;
+        faintBp.Q.value = 1.0;
+
+        const faintGain = trackNode(ctx.createGain());
+        faintGain.gain.value = 0.012;
+
+        pinkSrc.connect(faintBp);
+        faintBp.connect(faintGain);
+        faintGain.connect(moodGain);
+        pinkSrc.start(now);
+      }
+
+      const stop = (immediate = false): void => {
+        if (stopped) return;
+        stopped = true;
+        if (dropletTimer !== null) {
+          window.clearTimeout(dropletTimer);
+          dropletTimer = null;
+        }
+        const t = ctx.currentTime;
+        const fadeEnd = immediate ? t + 0.045 : t + 0.19;
+        try {
+          moodGain.gain.cancelScheduledValues(t);
+          moodGain.gain.setTargetAtTime(0.0001, t, immediate ? 0.01 : 0.04);
+        } catch {
+          // Ignore parameter scheduling errors on closing context
+        }
+        sources.forEach((src) => {
+          try {
+            src.stop(fadeEnd);
+          } catch {
+            // Ignore already stopped source nodes
+          }
+        });
+        window.setTimeout(
+          () => {
+            nodes.forEach((n) => {
+              try {
+                n.disconnect();
+              } catch {
+                // Ignore disconnect errors
+              }
+            });
+          },
+          immediate ? 90 : 280,
+        );
+      };
+
+      return { id, stop };
+    }
+
+    private pulsePadButton(id: FoleyId): void {
+      const btn = this.foleyButtons.find((b) => b.getAttribute('data-foley') === id);
+      if (!btn) return;
+      btn.classList.add('is-triggered');
+      const prev = this.padTimers.get(id);
+      if (prev !== undefined) window.clearTimeout(prev);
+      const timer = window.setTimeout(() => {
+        btn.classList.remove('is-triggered');
+        this.padTimers.delete(id);
+      }, 170);
+      this.padTimers.set(id, timer);
+    }
+
+    private triggerFoley(id: FoleyId): void {
+      if (!this.ensureAudio()) return;
+      const ctx = this.ctx;
+      const dest = this.foleyBus;
+      if (!ctx || !dest) return;
+
+      this.pulsePadButton(id);
+
+      let ringMs = 450;
+      if (id === 'page-turn') {
+        this.playPageTurn(ctx, dest);
+        ringMs = 460;
+      } else if (id === 'wood-step') {
+        this.playWoodStep(ctx, dest);
+        ringMs = 340;
+      } else if (id === 'brass-fork') {
+        this.playBrassFork(ctx, dest);
+        ringMs = 2300;
+      } else if (id === 'desk-clock') {
+        this.playDeskClock(ctx, dest);
+        ringMs = 240;
+      }
+
+      this.foleyActiveUntilMs = Math.max(this.foleyActiveUntilMs, performance.now() + ringMs);
+      if (this.activeMood) {
+        this.setStatus(`Ativo: ${MOOD_LABELS[this.activeMood.id]} · foley: ${FOLEY_LABELS[id]}`, true);
+      } else {
+        this.setStatus(`Foley: ${FOLEY_LABELS[id]}`, true);
+      }
+
+      if (this.isReducedMotion()) {
+        this.drawCurrentFrame();
+        this.scheduleSnapshot(100);
+      } else {
+        this.ensureRaf();
+      }
+    }
+
+    private playPageTurn(ctx: AudioContext, dest: AudioNode): void {
+      if (!this.pinkBuffer) return;
+      const now = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      src.buffer = this.pinkBuffer;
+      const offset = Math.random() * Math.max(0.1, this.pinkBuffer.duration - 0.5);
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.Q.value = 1.6;
+      bp.frequency.setValueAtTime(1100, now);
+      bp.frequency.exponentialRampToValueAtTime(2400, now + 0.14);
+      bp.frequency.exponentialRampToValueAtTime(780, now + 0.36);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.36, now + 0.045);
+      gain.gain.exponentialRampToValueAtTime(0.09, now + 0.19);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.37);
+
+      const bodyBp = ctx.createBiquadFilter();
+      bodyBp.type = 'bandpass';
+      bodyBp.frequency.value = 380;
+      bodyBp.Q.value = 1.1;
+
+      const bodyGain = ctx.createGain();
+      bodyGain.gain.setValueAtTime(0.0001, now);
+      bodyGain.gain.linearRampToValueAtTime(0.18, now + 0.06);
+      bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+
+      src.connect(bp);
+      bp.connect(gain);
+      gain.connect(dest);
+
+      src.connect(bodyBp);
+      bodyBp.connect(bodyGain);
+      bodyGain.connect(dest);
+
+      src.onended = () => {
+        src.disconnect();
+        bp.disconnect();
+        gain.disconnect();
+        bodyBp.disconnect();
+        bodyGain.disconnect();
+      };
+      src.start(now, offset, 0.39);
+    }
+
+    private playWoodStep(ctx: AudioContext, dest: AudioNode): void {
+      if (!this.brownBuffer || !this.pinkBuffer) return;
+      const now = ctx.currentTime;
+      const outGain = ctx.createGain();
+      outGain.gain.setValueAtTime(0.85, now);
+      outGain.connect(dest);
+
+      const cleanupNodes: Array<AudioNode> = [outGain];
+
+      // 3 damped wood modal resonances
+      const modalLp = ctx.createBiquadFilter();
+      modalLp.type = 'lowpass';
+      modalLp.frequency.value = 480;
+      modalLp.Q.value = 0.8;
+      modalLp.connect(outGain);
+      cleanupNodes.push(modalLp);
+
+      const modes: Array<[number, number, number]> = [
+        [92, 0.42, 0.19],
+        [188, 0.25, 0.14],
+        [312, 0.14, 0.09],
+      ];
+      modes.forEach(([freq, amp, dur]) => {
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq * 1.18, now);
+        osc.frequency.exponentialRampToValueAtTime(freq, now + 0.045);
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(amp, now + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        osc.connect(g);
+        g.connect(modalLp);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+        cleanupNodes.push(osc, g);
+      });
+
+      // Low brown impact thump
+      const thump = ctx.createBufferSource();
+      thump.buffer = this.brownBuffer;
+      const thumpBp = ctx.createBiquadFilter();
+      thumpBp.type = 'bandpass';
+      thumpBp.frequency.value = 160;
+      thumpBp.Q.value = 1.4;
+      const thumpGain = ctx.createGain();
+      thumpGain.gain.setValueAtTime(0.0001, now);
+      thumpGain.gain.linearRampToValueAtTime(0.5, now + 0.005);
+      thumpGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+
+      thump.connect(thumpBp);
+      thumpBp.connect(thumpGain);
+      thumpGain.connect(outGain);
+      thump.start(now, Math.random() * 0.8, 0.14);
+      cleanupNodes.push(thump, thumpBp, thumpGain);
+
+      // Subtle pink sole scuff
+      const scuff = ctx.createBufferSource();
+      scuff.buffer = this.pinkBuffer;
+      const scuffBp = ctx.createBiquadFilter();
+      scuffBp.type = 'bandpass';
+      scuffBp.frequency.value = 680;
+      scuffBp.Q.value = 1.5;
+      const scuffGain = ctx.createGain();
+      scuffGain.gain.setValueAtTime(0.0001, now);
+      scuffGain.gain.linearRampToValueAtTime(0.14, now + 0.012);
+      scuffGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+
+      scuff.connect(scuffBp);
+      scuffBp.connect(scuffGain);
+      scuffGain.connect(outGain);
+      scuff.start(now, Math.random() * 0.8, 0.13);
+      cleanupNodes.push(scuff, scuffBp, scuffGain);
+
+      window.setTimeout(() => {
+        cleanupNodes.forEach((n) => {
+          try {
+            n.disconnect();
+          } catch {
+            // Ignore disconnect errors
+          }
+        });
+      }, 280);
+    }
+
+    private playBrassFork(ctx: AudioContext, dest: AudioNode): void {
+      if (!this.pinkBuffer) return;
+      const now = ctx.currentTime;
+      const cleanupNodes: Array<AudioNode> = [];
+
+      // Strike transient (filtered pink impulse)
+      const strike = ctx.createBufferSource();
+      strike.buffer = this.pinkBuffer;
+      const strikeBp = ctx.createBiquadFilter();
+      strikeBp.type = 'bandpass';
+      strikeBp.frequency.value = 2600;
+      strikeBp.Q.value = 4.5;
+      const strikeGain = ctx.createGain();
+      strikeGain.gain.setValueAtTime(0.0001, now);
+      strikeGain.gain.linearRampToValueAtTime(0.24, now + 0.003);
+      strikeGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.025);
+      strike.connect(strikeBp);
+      strikeBp.connect(strikeGain);
+      strikeGain.connect(dest);
+      strike.start(now, Math.random() * 0.8, 0.04);
+      cleanupNodes.push(strike, strikeBp, strikeGain);
+
+      // Beating damped fundamental pair (filtered triangle waves)
+      const fundLp = ctx.createBiquadFilter();
+      fundLp.type = 'lowpass';
+      fundLp.frequency.value = 1400;
+      fundLp.Q.value = 0.707;
+      fundLp.connect(dest);
+      cleanupNodes.push(fundLp);
+
+      [439.6, 440.4].forEach((freq) => {
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.value = freq;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.16, now + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 2.15);
+        osc.connect(g);
+        g.connect(fundLp);
+        osc.start(now);
+        osc.stop(now + 2.2);
+        cleanupNodes.push(osc, g);
+      });
+
+      // Damped inharmonic brass overtones
+      const overLp = ctx.createBiquadFilter();
+      overLp.type = 'lowpass';
+      overLp.frequency.value = 3800;
+      overLp.Q.value = 0.707;
+      overLp.connect(dest);
+      cleanupNodes.push(overLp);
+
+      const overtones: Array<[number, number, number]> = [
+        [1214, 0.09, 0.28],
+        [2750, 0.05, 0.11],
+      ];
+      overtones.forEach(([freq, amp, dur]) => {
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.value = freq;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(amp, now + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(g);
+        g.connect(overLp);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+        cleanupNodes.push(osc, g);
+      });
+
+      window.setTimeout(() => {
+        cleanupNodes.forEach((n) => {
+          try {
+            n.disconnect();
+          } catch {
+            // Ignore disconnect errors
+          }
+        });
+      }, 2350);
+    }
+
+    private playDeskClock(ctx: AudioContext, dest: AudioNode): void {
+      if (!this.pinkBuffer) return;
+      const now = ctx.currentTime;
+      const pitchRatio = this.clockTickAlternate ? 0.89 : 1.0;
+      this.clockTickAlternate = !this.clockTickAlternate;
+      const cleanupNodes: Array<AudioNode> = [];
+
+      const offsets: Array<[number, number]> = [
+        [0, 1.0],
+        [0.024, 0.68],
+      ];
+
+      offsets.forEach(([delay, level]) => {
+        const t = now + delay;
+        const click = ctx.createBufferSource();
+        click.buffer = this.pinkBuffer;
+        const clickBp = ctx.createBiquadFilter();
+        clickBp.type = 'bandpass';
+        clickBp.frequency.value = 2100 * pitchRatio;
+        clickBp.Q.value = 4.0;
+        const clickGain = ctx.createGain();
+        clickGain.gain.setValueAtTime(0.0001, t);
+        clickGain.gain.linearRampToValueAtTime(0.28 * level, t + 0.002);
+        clickGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.018);
+
+        click.connect(clickBp);
+        clickBp.connect(clickGain);
+        clickGain.connect(dest);
+        click.start(t, Math.random() * 0.8, 0.03);
+        cleanupNodes.push(click, clickBp, clickGain);
+
+        const pingLp = ctx.createBiquadFilter();
+        pingLp.type = 'lowpass';
+        pingLp.frequency.value = 4000;
+        pingLp.connect(dest);
+        cleanupNodes.push(pingLp);
+
+        [1680, 2940].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          osc.type = 'triangle';
+          osc.frequency.value = freq * pitchRatio;
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime((idx === 0 ? 0.11 : 0.06) * level, t + 0.002);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+          osc.connect(g);
+          g.connect(pingLp);
+          osc.start(t);
+          osc.stop(t + 0.05);
+          cleanupNodes.push(osc, g);
+        });
+      });
+
+      window.setTimeout(() => {
+        cleanupNodes.forEach((n) => {
+          try {
+            n.disconnect();
+          } catch {
+            // Ignore disconnect errors
+          }
+        });
+      }, 190);
+    }
+
+    private stopAll(statusMsg: string): void {
+      if (this.activeMood) {
+        this.activeMood.stop(true);
+        this.activeMood = null;
+      }
+      this.foleyActiveUntilMs = 0;
+      this.updateMoodButtons(null);
+      this.stopRaf();
+      if (this.snapshotTimerId !== null) {
+        window.clearTimeout(this.snapshotTimerId);
+        this.snapshotTimerId = null;
+      }
+      if (this.ctx && this.ctx.state === 'running') {
+        void this.ctx.suspend().catch(() => {});
+      }
+      this.setStatus(statusMsg, false);
+      this.drawCurrentFrame();
+    }
+
+    private scheduleSnapshot(delayMs: number): void {
+      if (this.snapshotTimerId !== null) {
+        window.clearTimeout(this.snapshotTimerId);
+      }
+      this.snapshotTimerId = window.setTimeout(() => {
+        this.snapshotTimerId = null;
+        this.drawCurrentFrame();
+        if (!this.isAudioActive()) {
+          this.setStatus('Em espera · pronto para próxima interação', false);
+        }
+      }, delayMs);
+    }
+
+    private ensureRaf(): void {
+      if (this.isReducedMotion() || this.rafId !== null) return;
+      const tick = (): void => {
+        this.rafId = null;
+        this.drawCurrentFrame();
+        if (this.isAudioActive() && !this.isReducedMotion()) {
+          this.rafId = window.requestAnimationFrame(tick);
+        } else if (!this.activeMood) {
+          this.setStatus('Em espera · pronto para próxima interação', false);
+          this.drawCurrentFrame();
+        }
+      };
+      this.rafId = window.requestAnimationFrame(tick);
+    }
+
+    private stopRaf(): void {
+      if (this.rafId !== null) {
+        window.cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+    }
+
+    private drawCurrentFrame(): void {
+      if (!this.canvas || !this.canvasCtx) return;
+      const g = this.canvasCtx;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = this.canvas.width / dpr;
+      const h = this.canvas.height / dpr;
+      const midY = h / 2;
+      const active = this.isAudioActive();
+
+      g.fillStyle = this.colors.bg;
+      g.fillRect(0, 0, w, h);
+
+      // Subtle instrument graticule
+      g.strokeStyle = this.colors.grid;
+      g.lineWidth = 1;
+      g.beginPath();
+      for (let i = 1; i < 4; i += 1) {
+        const y = Math.round((h * i) / 4) + 0.5;
+        g.moveTo(0, y);
+        g.lineTo(w, y);
+      }
+      for (let i = 1; i < 8; i += 1) {
+        const x = Math.round((w * i) / 8) + 0.5;
+        g.moveTo(x, 0);
+        g.lineTo(x, h);
+      }
+      g.stroke();
+
+      // Zero axis
+      g.strokeStyle = this.colors.axis;
+      g.beginPath();
+      g.moveTo(0, Math.round(midY) + 0.5);
+      g.lineTo(w, Math.round(midY) + 0.5);
+      g.stroke();
+
+      // Reduced motion: static/discrete level meter (no continuous waveform animation)
+      if (this.isReducedMotion()) {
+        let rms = 0;
+        if (active && this.analyser && this.timeData) {
+          this.analyser.getByteTimeDomainData(this.timeData);
+          let sumSq = 0;
+          for (let i = 0; i < this.timeData.length; i += 1) {
+            const norm = (this.timeData[i] - 128) / 128;
+            sumSq += norm * norm;
+          }
+          rms = Math.sqrt(sumSq / this.timeData.length);
+        }
+        const barW = Math.max(0, Math.min(w - 28, Math.round((w - 28) * Math.min(1, rms * 3.8))));
+        const barX = 14;
+        const barY = Math.round(midY - 7);
+        g.fillStyle = this.colors.grid;
+        g.fillRect(barX, barY, Math.max(0, w - 28), 14);
+        if (active) {
+          g.fillStyle = this.colors.peak;
+          g.fillRect(barX, barY, Math.max(6, barW), 14);
+        }
+        g.fillStyle = this.colors.text;
+        g.font = '11px ui-monospace, Consolas, monospace';
+        g.textBaseline = 'top';
+        const label = active
+          ? `Áudio ativo (movimento reduzido · RMS ${Math.round(rms * 100)}%)`
+          : 'Em espera · animação reduzida';
+        g.fillText(label, 14, 10);
+        return;
+      }
+
+      if (!active || !this.analyser || !this.timeData) {
+        g.strokeStyle = this.colors.peak;
+        g.globalAlpha = 0.45;
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.moveTo(0, midY);
+        g.lineTo(w, midY);
+        g.stroke();
+        g.globalAlpha = 1;
+
+        g.fillStyle = this.colors.text;
+        g.font = '11px ui-monospace, Consolas, monospace';
+        g.textBaseline = 'top';
+        g.fillText('Em espera · clique em um humor ou pad de foley', 12, 10);
+        return;
+      }
+
+      this.analyser.getByteTimeDomainData(this.timeData);
+      const len = this.timeData.length;
+      const sliceW = w / (len - 1);
+
+      g.strokeStyle = this.colors.trace;
+      g.lineWidth = 2;
+      g.beginPath();
+      for (let i = 0; i < len; i += 1) {
+        const v = (this.timeData[i] - 128) / 128;
+        const x = i * sliceW;
+        const y = midY + v * (h * 0.44);
+        if (i === 0) g.moveTo(x, y);
+        else g.lineTo(x, y);
+      }
+      g.stroke();
+    }
+  }
+
+  if (!customElements.get('void-audio-lab')) {
+    customElements.define('void-audio-lab', VoidAudioLabElement);
+  }
+</script>

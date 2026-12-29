@@ -1060,6 +1060,209 @@ if (comparatorErrors === 0) {
 }
 
 // ---------------------------------------------------------------------------
+// 10. VoidAudioLab isolation (biblioteca-vazio only) & zero audio files in dist/
+// ---------------------------------------------------------------------------
+let audioLabErrors = 0;
+const audioLabPageRel = 'projetos/biblioteca-vazio/index.html';
+const audioLabJsRe =
+  /void-audio-lab|VoidAudioLab|AudioContext|webkitAudioContext|createBiquadFilter|createDynamicsCompressor|createAnalyser/;
+const audioLabCssRe = /\.void-audio-|void-audio-lab/;
+const audioLabHtmlLeakRe = /void-audio-lab|void-audio-section|VoidAudioLab|data-foley|data-mood/;
+const audioFileExtRe = /\.(?:wav|ogg|mp3|flac|m4a|aac)$/i;
+
+const stripPrintMedia = (cssText) =>
+  cssText.replace(/@media\s+print\s*\{(?:[^{}]*|\{[^{}]*\})*\}/g, '');
+
+const audioLabPagesChecked = { target: 0, isolated: 0 };
+const chunkRefsByPage = new Map();
+
+for (const { rel, raw, stripped } of pageData.values()) {
+  const isTarget = rel === audioLabPageRel;
+  const scriptTagRe = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+  let sm;
+  let targetHasAudioJs = false;
+
+  while ((sm = scriptTagRe.exec(raw)) !== null) {
+    const attrs = parseAttrs(sm[1]);
+    if (attrs.src && attrs.src.startsWith('/_astro/')) {
+      const chunkPath = attrs.src.split('?')[0];
+      if (!chunkRefsByPage.has(chunkPath)) chunkRefsByPage.set(chunkPath, new Set());
+      chunkRefsByPage.get(chunkPath).add(rel);
+
+      const scriptFile = resolveDistPath(chunkPath);
+      if (exists(scriptFile)) {
+        const content = readUtf8(scriptFile);
+        if (audioLabJsRe.test(content)) {
+          if (isTarget) {
+            targetHasAudioJs = true;
+          } else {
+            fail('void-audio-lab', `${rel}: carrega JS do laboratório de áudio (${chunkPath}).`);
+            audioLabErrors += 1;
+          }
+        }
+      }
+    } else if (sm[2] && audioLabJsRe.test(sm[2])) {
+      if (isTarget) {
+        targetHasAudioJs = true;
+      } else {
+        fail('void-audio-lab', `${rel}: contém script inline com código de VoidAudioLab/Web Audio API.`);
+        audioLabErrors += 1;
+      }
+    }
+  }
+
+  const cssLinks = getTags(stripped, 'link').filter(
+    (l) => l.rel?.toLowerCase() === 'stylesheet' && l.href?.startsWith('/_astro/'),
+  );
+  let targetHasAudioCss = false;
+
+  for (const link of cssLinks) {
+    const chunkPath = link.href.split('?')[0];
+    if (!chunkRefsByPage.has(chunkPath)) chunkRefsByPage.set(chunkPath, new Set());
+    chunkRefsByPage.get(chunkPath).add(rel);
+
+    const cssFile = resolveDistPath(chunkPath);
+    if (!exists(cssFile)) continue;
+    const cssText = readUtf8(cssFile);
+    const cssNoPrint = stripPrintMedia(cssText);
+    if (audioLabCssRe.test(cssNoPrint)) {
+      if (isTarget) {
+        targetHasAudioCss = true;
+      } else {
+        fail('void-audio-lab', `${rel}: folha ${chunkPath} contém CSS do laboratório fora de @media print.`);
+        audioLabErrors += 1;
+      }
+    }
+  }
+
+  if (isTarget) {
+    audioLabPagesChecked.target += 1;
+    const blocks = stripped.match(/<void-audio-lab\b[\s\S]*?<\/void-audio-lab>/gi) ?? [];
+    if (blocks.length !== 1) {
+      fail('void-audio-lab', `${rel}: esperado exatamente 1 <void-audio-lab>, encontrado ${blocks.length}.`);
+      audioLabErrors += 1;
+    } else {
+      const labHtml = blocks[0];
+      for (const mood of ['vigilia-ambar', 'chuva-fria', 'silencio-puro']) {
+        if (!labHtml.includes(`data-mood="${mood}"`)) {
+          fail('void-audio-lab', `${rel}: humor obrigatório ausente (data-mood="${mood}").`);
+          audioLabErrors += 1;
+        }
+      }
+      for (const foley of ['page-turn', 'wood-step', 'brass-fork', 'desk-clock']) {
+        if (!labHtml.includes(`data-foley="${foley}"`)) {
+          fail('void-audio-lab', `${rel}: pad de foley obrigatório ausente (data-foley="${foley}").`);
+          audioLabErrors += 1;
+        }
+      }
+      if (!labHtml.includes('data-val-cutoff')) {
+        fail('void-audio-lab', `${rel}: slider de cutoff ausente em <void-audio-lab>.`);
+        audioLabErrors += 1;
+      }
+      if (!labHtml.includes('data-val-volume')) {
+        fail('void-audio-lab', `${rel}: slider de volume ausente em <void-audio-lab>.`);
+        audioLabErrors += 1;
+      }
+      if (!labHtml.includes('data-val-stop')) {
+        fail('void-audio-lab', `${rel}: botão Parar / Silenciar ausente em <void-audio-lab>.`);
+        audioLabErrors += 1;
+      }
+      if (!/<canvas\b/i.test(labHtml)) {
+        fail('void-audio-lab', `${rel}: elemento <canvas> do osciloscópio ausente em <void-audio-lab>.`);
+        audioLabErrors += 1;
+      }
+    }
+
+    if (!targetHasAudioJs) {
+      fail('void-audio-lab', `${rel}: JS de VoidAudioLab/Web Audio API não encontrado na página.`);
+      audioLabErrors += 1;
+    }
+
+    const inlineStyleRe = /<style\b[^>]*>([\s\S]*?)<\/style>/gi;
+    let st;
+    while ((st = inlineStyleRe.exec(raw)) !== null) {
+      if (audioLabCssRe.test(stripPrintMedia(st[1]))) {
+        targetHasAudioCss = true;
+      }
+    }
+    if (!targetHasAudioCss) {
+      fail('void-audio-lab', `${rel}: CSS de VoidAudioLab (.void-audio-lab) não encontrado na página.`);
+      audioLabErrors += 1;
+    }
+
+    // Confirm @media print hides the audio lab
+    let printHidesLab = false;
+    for (const link of cssLinks) {
+      const cssFile = resolveDistPath(link.href.split('?')[0]);
+      if (!exists(cssFile)) continue;
+      const cssText = readUtf8(cssFile);
+      const printBlocks = cssText.match(/@media\s+print\s*\{(?:[^{}]*|\{[^{}]*\})*\}/g) ?? [];
+      for (const pb of printBlocks) {
+        if (pb.includes('.void-audio-section') || pb.includes('.void-audio-lab')) {
+          printHidesLab = true;
+        }
+      }
+    }
+    if (!printHidesLab) {
+      fail('void-audio-lab', `${rel}: @media print não oculta .void-audio-section / .void-audio-lab.`);
+      audioLabErrors += 1;
+    }
+  } else {
+    audioLabPagesChecked.isolated += 1;
+    if (audioLabHtmlLeakRe.test(raw)) {
+      fail('void-audio-lab', `${rel}: contém marcação/referência de VoidAudioLab indevida.`);
+      audioLabErrors += 1;
+    }
+  }
+}
+
+// Explicitly verify zero leakage into shared JS/CSS chunks in dist/_astro/
+let sharedChunksChecked = 0;
+for (const fname of astroFiles) {
+  if (!fname.endsWith('.js') && !fname.endsWith('.css')) continue;
+  const chunkPath = `/_astro/${fname}`;
+  const pages = chunkRefsByPage.get(chunkPath) ?? new Set();
+  const isSharedOrNonTarget = pages.size >= 2 || Array.from(pages).some((p) => p !== audioLabPageRel);
+  if (!isSharedOrNonTarget) continue;
+
+  sharedChunksChecked += 1;
+  const content = readUtf8(path.join(astroDir, fname));
+  if (fname.endsWith('.js') && audioLabJsRe.test(content)) {
+    fail('void-audio-lab', `Chunk JS compartilhado/externo dist/_astro/${fname} contém código de VoidAudioLab/Web Audio API.`);
+    audioLabErrors += 1;
+  }
+  if (fname.endsWith('.css') && audioLabCssRe.test(stripPrintMedia(content))) {
+    fail('void-audio-lab', `Chunk CSS compartilhado/externo dist/_astro/${fname} contém seletores de VoidAudioLab fora de @media print.`);
+    audioLabErrors += 1;
+  }
+}
+
+// Recursively check zero audio files in dist/
+const foundAudioFiles = [];
+function walkDirForAudio(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      walkDirForAudio(full);
+    } else if (entry.isFile() && audioFileExtRe.test(entry.name)) {
+      foundAudioFiles.push(path.relative(DIST, full));
+    }
+  }
+}
+walkDirForAudio(DIST);
+for (const relAudio of foundAudioFiles) {
+  fail('void-audio-lab', `Arquivo de áudio proibido encontrado em dist/${relAudio}.`);
+  audioLabErrors += 1;
+}
+
+if (audioLabErrors === 0) {
+  pass(
+    'Laboratório Web Audio (biblioteca-vazio)',
+    `isolado em ${audioLabPagesChecked.target} página, ${audioLabPagesChecked.isolated} outras páginas e ${sharedChunksChecked} chunks compartilhados limpos, 0 arquivos de áudio em dist/`,
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Report
 // ---------------------------------------------------------------------------
 console.log('=== Verificação pós-build (verify-dist) ===');
