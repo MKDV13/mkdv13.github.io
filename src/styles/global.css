@@ -9,7 +9,7 @@
   --ink-muted: #454D5B;
   --ink-soft: #596271;
   --rule: #D6D0C2;
-  --rule-strong: #968F7E;
+  --rule-strong: #827B6A;
   --accent: #A64B00;
   --accent-hover: #833A00;
   --accent-soft: #F7EAE0;
@@ -38,7 +38,7 @@
   --ink-muted: #B2BDD0;
   --ink-soft: #8F9CAE;
   --rule: #263244;
-  --rule-strong: #4A5B75;
+  --rule-strong: #637794;
   --accent: #F09A3E;
   --accent-hover: #F7B164;
   --accent-soft: rgba(240, 154, 62, 0.14);
@@ -881,6 +881,32 @@ table.index-table {
   color: var(--accent);
   border-color: var(--accent);
 }
+.tbl-tech-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tbl-tech {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  line-height: 1.35;
+  padding: 1px 5px;
+  border: 1px solid var(--rule);
+  background: var(--bg);
+  color: var(--ink-muted);
+}
+.tbl-tech.is-matched {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+@media (max-width: 1020px) {
+  .index-table thead th,
+  .index-table tbody td {
+    padding: 9px 10px;
+  }
+}
 
 /* Seção secundária — Simuladores de seminários */
 .seminars-grid {
@@ -1074,6 +1100,10 @@ table.index-table {
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 16px;
 }
+.gallery-grid[data-count="2"],
+.gallery-grid[data-count="4"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .gallery-card {
   margin: 0;
   border: 1px solid var(--rule-strong);
@@ -1086,11 +1116,21 @@ table.index-table {
   overflow: hidden;
   border-bottom: 1px solid var(--rule);
   background: var(--bg);
+  aspect-ratio: 16 / 10;
 }
 .gallery-card img {
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
   display: block;
+}
+.gallery-card a.gallery-trigger-contain {
+  padding: 8px;
+  background: var(--surface-alt);
+}
+.gallery-card a.gallery-trigger-contain img {
+  object-fit: contain;
 }
 .gallery-card figcaption {
   padding: 9px 12px;
@@ -1102,6 +1142,9 @@ table.index-table {
 /* Lightbox nativo (<dialog>) em alta resolução */
 .gallery-trigger {
   cursor: zoom-in;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
 }
 .lightbox-dialog {
   width: min(96vw, 1320px);
@@ -1167,6 +1210,23 @@ table.index-table {
   justify-content: center;
   min-height: 220px;
 }
+.lightbox-stage:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.lightbox-stage.is-loading::after {
+  content: "Carregando imagem…";
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+.lightbox-error {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  text-align: center;
+}
 .lightbox-stage img {
   max-width: 100%;
   max-height: 68vh;
@@ -1174,7 +1234,7 @@ table.index-table {
   height: auto;
   display: block;
   border: 1px solid var(--rule-strong);
-  background: #FFFFFF;
+  background: transparent;
 }
 .lightbox-stage.is-zoomed {
   align-items: flex-start;
@@ -1468,12 +1528,26 @@ html[data-theme="light"] .astro-code span[style*="color:#66707b" i] {
   background: var(--bg);
   overflow-x: auto;
 }
+.diagram-box:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
 .diagram-box svg {
   width: 100%;
+  min-width: 580px;
   max-width: 720px;
   height: auto;
   display: block;
   margin: 0 auto;
+}
+@media (max-width: 700px) {
+  .diagram-hint {
+    display: block;
+    margin: 18px 0 6px;
+  }
+  .diagram-hint + .diagram-box {
+    margin-top: 0;
+  }
 }
 .diagram-caption {
   margin-top: 8px;
@@ -1567,6 +1641,8 @@ html[data-theme="light"] .astro-code span[style*="color:#66707b" i] {
   position: fixed;
   bottom: 18px;
   right: 18px;
+  max-width: calc(100vw - 36px);
+  overflow-wrap: anywhere;
   background: var(--ink);
   color: var(--bg);
   font-family: var(--font-mono);
@@ -1624,13 +1700,20 @@ html[data-theme="light"] .astro-code span[style*="color:#66707b" i] {
   }
 }
 
+@media (max-width: 680px) {
+  .section,
+  [id] {
+    scroll-margin-top: 104px;
+  }
+  .gallery-grid[data-count="2"],
+  .gallery-grid[data-count="4"] {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 560px) {
   .meta-grid {
     grid-template-columns: 1fr;
-  }
-  .section,
-  [id] {
-    scroll-margin-top: 96px;
   }
   .shell {
     padding: 0 14px 28px;

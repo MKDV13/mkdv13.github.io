@@ -73,7 +73,7 @@ A arquitetura separa estritamente cálculo científico de interface em **duas ca
 
 <div class="diagram-box">
   <svg viewBox="0 0 720 124" role="img" aria-label="Arquitetura em duas camadas do lab-suite: arquivos experimentais entram nos parsers multi-dialeto e núcleos matemáticos headless da Camada 1, que alimentam as abas isoladas em Streamlit da Camada 2 e a exportação em estilo OriginPro">
-  <g font-family="Consolas, monospace" text-anchor="middle">
+  <g font-family="var(--font-mono)" text-anchor="middle">
   <rect x="8" y="16" width="146" height="82" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2" />
   <text x="81" y="38" font-size="10.5" font-weight="700" fill="var(--ink)">Dados brutos</text>
   <text x="81" y="55" font-size="9" fill="var(--ink-muted)">Keithley · Solartron</text>

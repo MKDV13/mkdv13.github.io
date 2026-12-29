@@ -47,7 +47,7 @@ A regra mais importante do projeto é que **Rust e Python nunca abrem portas loc
 
 <div class="diagram-box">
   <svg viewBox="0 0 720 128" role="img" aria-label="Arquitetura poliglota do kenthy: interface React e TypeScript no WebView conversa via comandos Tauri com o shell Rust, que gerencia um sidecar Python via JSON-RPC NDJSON em stdin e stdout, ambos governados por contratos JSON Schema">
-  <g font-family="Consolas, monospace" text-anchor="middle">
+  <g font-family="var(--font-mono)" text-anchor="middle">
   <rect x="12" y="18" width="186" height="72" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2" />
   <text x="105" y="42" font-size="11" font-weight="700" fill="var(--ink)">ui/ · Frontend</text>
   <text x="105" y="59" font-size="9.5" fill="var(--ink-muted)">React 19 · TypeScript · Vite</text>

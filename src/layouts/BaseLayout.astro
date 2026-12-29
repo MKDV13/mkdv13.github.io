@@ -81,10 +81,9 @@ const resolvedOgImage = new URL(ogImage, siteBase).toString();
             type="button"
             class="theme-btn"
             id="themeToggle"
-            aria-pressed="false"
-            aria-label="Alternar entre tema claro e escuro"
+            aria-label="Mudar para tema escuro"
           >
-            <span id="themeIcon" aria-hidden="true">◐</span>
+            <span aria-hidden="true">◐</span>
             <span id="themeText">Escuro</span>
           </button>
         </div>
@@ -118,7 +117,6 @@ const resolvedOgImage = new URL(ogImage, siteBase).toString();
         function syncTheme() {
           var isDark = html.getAttribute('data-theme') === 'dark';
           if (themeBtn) {
-            themeBtn.setAttribute('aria-pressed', String(isDark));
             themeBtn.setAttribute('aria-label', isDark ? 'Mudar para tema claro' : 'Mudar para tema escuro');
           }
           if (themeText) {
@@ -144,12 +142,23 @@ const resolvedOgImage = new URL(ogImage, siteBase).toString();
 
         var toast = document.getElementById('toast');
         var timer;
+        var clearTimer;
         window.__mkToast = function (msg) {
           if (!toast) return;
+          clearTimeout(timer);
+          clearTimeout(clearTimer);
+          toast.textContent = '';
+          void toast.offsetWidth;
           toast.textContent = msg;
           toast.classList.add('show');
-          clearTimeout(timer);
-          timer = setTimeout(function () { toast.classList.remove('show'); }, 2200);
+          timer = setTimeout(function () {
+            toast.classList.remove('show');
+            clearTimer = setTimeout(function () {
+              if (!toast.classList.contains('show')) {
+                toast.textContent = '';
+              }
+            }, 220);
+          }, 2200);
         };
 
         function fallbackCopy(text) {

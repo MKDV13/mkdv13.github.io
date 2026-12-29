@@ -63,7 +63,7 @@ O fluxo completo tem quatro etapas encadeadas — todas também acessíveis via 
 
 <div class="diagram-box">
   <svg viewBox="0 0 720 118" role="img" aria-label="Pipeline de quatro etapas do handwrite-py: folha-guia A4 com fiduciais e OMR, extração OpenCV com homografia e RGBA, parser LaTeX Nível 3 com microvariação e composição final em PDF ou PNG">
-  <g font-family="Consolas, monospace" text-anchor="middle">
+  <g font-family="var(--font-mono)" text-anchor="middle">
   <rect x="8" y="18" width="154" height="74" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2" />
   <text x="85" y="42" font-size="11" font-weight="700" fill="var(--ink)">1. Folha-guia A4</text>
   <text x="85" y="59" font-size="9.5" fill="var(--ink-muted)">4 fiduciais nos cantos</text>

@@ -139,37 +139,40 @@ const ogImg = await getImage({
 
   <section class="gallery-section" aria-labelledby="tit-capturas">
     <div class="section-head">
-      <h2 id="tit-capturas"><span class="sec-num">FIG</span>Capturas do projeto</h2>
+      <h2 id="tit-capturas"><span class="sec-num" aria-hidden="true">FIG</span>Capturas do projeto</h2>
       <span class="section-note">Clique em qualquer imagem para ampliar em alta resolução</span>
     </div>
-    <div class="gallery-grid">
-      {galleryItems.map((cap, idx) => (
-        <figure class="gallery-card">
-          <a
-            href={cap.src.src}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="gallery-trigger"
-            data-lightbox-index={idx}
-            data-full-src={cap.src.src}
-            data-full-alt={cap.alt}
-            data-full-caption={cap.legenda}
-            data-full-dims={`${cap.src.width}×${cap.src.height}`}
-          >
-            <Image
-              src={cap.src}
-              alt={cap.alt}
-              width={Math.min(960, cap.src.width)}
-              format="webp"
-              quality={82}
-              loading={idx === 0 ? 'eager' : 'lazy'}
-              fetchpriority={idx === 0 ? 'high' : undefined}
-              decoding="async"
-            />
-          </a>
-          <figcaption>{cap.legenda}</figcaption>
-        </figure>
-      ))}
+    <div class="gallery-grid" data-count={galleryItems.length}>
+      {galleryItems.map((cap, idx) => {
+        const isNonWidescreen = cap.src.width / cap.src.height < 1.35;
+        return (
+          <figure class="gallery-card">
+            <a
+              href={cap.src.src}
+              target="_blank"
+              rel="noopener noreferrer"
+              class={isNonWidescreen ? 'gallery-trigger gallery-trigger-contain' : 'gallery-trigger'}
+              data-lightbox-index={idx}
+              data-full-src={cap.src.src}
+              data-full-alt={cap.alt}
+              data-full-caption={cap.legenda}
+              data-full-dims={`${cap.src.width}×${cap.src.height}`}
+            >
+              <Image
+                src={cap.src}
+                alt={cap.alt}
+                width={Math.min(960, cap.src.width)}
+                format="webp"
+                quality={82}
+                loading={idx === 0 ? 'eager' : 'lazy'}
+                fetchpriority={idx === 0 ? 'high' : undefined}
+                decoding="async"
+              />
+            </a>
+            <figcaption>{cap.legenda}</figcaption>
+          </figure>
+        );
+      })}
     </div>
   </section>
 
@@ -186,7 +189,7 @@ const ogImg = await getImage({
           <button type="button" class="btn btn-sm" id="lightboxClose" aria-label="Fechar ampliação">Fechar (Esc)</button>
         </div>
       </div>
-      <div class="lightbox-stage" id="lightboxStage"></div>
+      <div class="lightbox-stage" id="lightboxStage" tabindex="0"></div>
       <div class="lightbox-foot">
         <p id="lightboxCaption" class="lightbox-caption"></p>
         {galleryItems.length > 1 && (
@@ -317,10 +320,21 @@ const ogImg = await getImage({
         wrap.appendChild(tbl);
       });
 
+      // Torna diagramas SVG roláveis acessíveis por teclado e com dica discreta no mobile
+      Array.prototype.slice.call(prose.querySelectorAll('.diagram-box')).forEach(function (box) {
+        if (!box.hasAttribute('tabindex')) box.setAttribute('tabindex', '0');
+        if (!box.hasAttribute('role')) box.setAttribute('role', 'region');
+        if (!box.hasAttribute('aria-label')) box.setAttribute('aria-label', 'Diagrama técnico com rolagem horizontal');
+        if (box.previousElementSibling && box.previousElementSibling.classList.contains('diagram-hint')) return;
+        var hint = document.createElement('p');
+        hint.className = 'table-hint diagram-hint';
+        hint.textContent = 'Deslize horizontalmente ou use as setas do teclado para explorar o diagrama.';
+        box.parentNode.insertBefore(hint, box);
+      });
+
       // Lightbox nativo (<dialog>) em alta resolução
       var triggers = Array.prototype.slice.call(document.querySelectorAll('[data-lightbox-index]'));
       var dialog = document.getElementById('galleryLightbox');
-      var lbImg = document.getElementById('lightboxImg');
       var lbCaption = document.getElementById('lightboxCaption');
       var lbTitle = document.getElementById('lightboxTitle');
       var lbDims = document.getElementById('lightboxDims');
@@ -331,53 +345,106 @@ const ogImg = await getImage({
       var lbZoom = document.getElementById('lightboxZoom');
       var lbStage = document.getElementById('lightboxStage');
       if (dialog && typeof dialog.showModal === 'function' && triggers.length && lbStage) {
+        var lbImg = null;
         var currentIndex = 0;
         var lastTrigger = null;
-
-        function getLightboxImg() {
-          if (!lbImg) {
-            lbImg = document.createElement('img');
-            lbImg.id = 'lightboxImg';
-            lbStage.appendChild(lbImg);
-          }
-          return lbImg;
-        }
+        var loadSeq = 0;
+        var canZoom = false;
 
         function setZoom(enabled) {
           if (!lbStage || !lbZoom) return;
+          if (enabled && !canZoom) return;
           lbStage.classList.toggle('is-zoomed', enabled);
           lbZoom.setAttribute('aria-pressed', String(enabled));
           lbZoom.textContent = enabled ? 'Ajustar' : '1:1';
+          if (!enabled) {
+            lbStage.scrollTop = 0;
+            lbStage.scrollLeft = 0;
+          }
+        }
+
+        function setZoomAvailability(available) {
+          canZoom = Boolean(available);
+          if (!lbZoom) return;
+          lbZoom.hidden = !canZoom;
+          lbZoom.disabled = !canZoom;
+          if (!canZoom) {
+            setZoom(false);
+          }
+        }
+
+        function updateZoomAvailability() {
+          if (!lbImg || !dialog.open) {
+            setZoomAvailability(false);
+            return;
+          }
+          if (lbStage.classList.contains('is-zoomed')) return;
+          var exceeds = lbImg.naturalWidth > lbImg.clientWidth + 2 || lbImg.naturalHeight > lbImg.clientHeight + 2;
+          setZoomAvailability(exceeds);
         }
 
         function showSlide(index) {
+          var seq = ++loadSeq;
           currentIndex = (index + triggers.length) % triggers.length;
           var tr = triggers[currentIndex];
           var src = tr.getAttribute('data-full-src') || tr.getAttribute('href') || '';
           var alt = tr.getAttribute('data-full-alt') || '';
           var caption = tr.getAttribute('data-full-caption') || '';
           var dims = tr.getAttribute('data-full-dims') || '';
-          var img = getLightboxImg();
+
           setZoom(false);
-          if (dims && dims.indexOf('×') !== -1) {
-            var parts = dims.split('×');
-            img.width = Number(parts[0]) || 0;
-            img.height = Number(parts[1]) || 0;
-          }
-          img.src = src;
-          img.alt = alt;
+          setZoomAvailability(false);
+
           if (lbCaption) lbCaption.textContent = caption;
           if (lbTitle) lbTitle.textContent = 'Figura ' + (currentIndex + 1) + ' de ' + triggers.length;
           if (lbDims) lbDims.textContent = dims ? dims + ' px' : '';
           if (lbOrig) lbOrig.setAttribute('href', src);
+
+          lbStage.textContent = '';
+          lbImg = null;
+          lbStage.classList.add('is-loading');
+          lbStage.setAttribute('aria-busy', 'true');
+
+          var nextImg = document.createElement('img');
+          nextImg.id = 'lightboxImg';
+          nextImg.alt = alt;
+
+          function handleLoaded() {
+            if (seq !== loadSeq) return;
+            lbStage.classList.remove('is-loading');
+            lbStage.removeAttribute('aria-busy');
+            if (nextImg.naturalWidth) nextImg.width = nextImg.naturalWidth;
+            if (nextImg.naturalHeight) nextImg.height = nextImg.naturalHeight;
+            lbStage.textContent = '';
+            lbStage.appendChild(nextImg);
+            lbImg = nextImg;
+            requestAnimationFrame(updateZoomAvailability);
+          }
+
+          nextImg.addEventListener('load', handleLoaded);
+          nextImg.addEventListener('error', function () {
+            if (seq !== loadSeq) return;
+            lbStage.classList.remove('is-loading');
+            lbStage.removeAttribute('aria-busy');
+            var errMsg = document.createElement('p');
+            errMsg.className = 'lightbox-error';
+            errMsg.textContent = 'Não foi possível carregar a imagem. Use "Abrir original ↗".';
+            lbStage.textContent = '';
+            lbStage.appendChild(errMsg);
+          });
+
+          nextImg.src = src;
+          if (nextImg.complete && nextImg.naturalWidth > 0) {
+            handleLoaded();
+          }
         }
 
         triggers.forEach(function (tr, idx) {
           tr.addEventListener('click', function (ev) {
             ev.preventDefault();
             lastTrigger = tr;
-            showSlide(idx);
             dialog.showModal();
+            showSlide(idx);
           });
         });
 
@@ -386,14 +453,22 @@ const ogImg = await getImage({
         if (lbNext) lbNext.addEventListener('click', function () { showSlide(currentIndex + 1); });
         if (lbZoom) {
           lbZoom.addEventListener('click', function () {
+            if (!canZoom) return;
             setZoom(!lbStage.classList.contains('is-zoomed'));
           });
         }
+
+        window.addEventListener('resize', function () {
+          if (dialog.open && lbImg && !lbStage.classList.contains('is-zoomed')) {
+            updateZoomAvailability();
+          }
+        });
 
         dialog.addEventListener('click', function (ev) {
           if (ev.target === dialog) dialog.close();
         });
         dialog.addEventListener('keydown', function (ev) {
+          if (lbStage.classList.contains('is-zoomed')) return;
           if (triggers.length > 1 && ev.key === 'ArrowRight') {
             ev.preventDefault();
             showSlide(currentIndex + 1);
@@ -403,6 +478,9 @@ const ogImg = await getImage({
           }
         });
         dialog.addEventListener('close', function () {
+          loadSeq += 1;
+          lbStage.classList.remove('is-loading');
+          lbStage.removeAttribute('aria-busy');
           setZoom(false);
           if (lastTrigger && typeof lastTrigger.focus === 'function') {
             lastTrigger.focus();
@@ -410,12 +488,24 @@ const ogImg = await getImage({
         });
       }
 
-      // Destaca a seção ativa no sumário lateral (desktop)
+      // Fecha o sumário mobile ao clicar em uma seção
+      var tocMobile = document.querySelector('.toc-mobile');
+      if (tocMobile) {
+        Array.prototype.slice.call(tocMobile.querySelectorAll('a[href^="#"]')).forEach(function (a) {
+          a.addEventListener('click', function () {
+            tocMobile.removeAttribute('open');
+          });
+        });
+      }
+
+      // Destaca a seção ativa no sumário lateral (desktop) via scroll + requestAnimationFrame
       var tocLinks = Array.prototype.slice.call(document.querySelectorAll('.toc-desktop a[href^="#"]'));
       var sectionTargets = tocLinks
         .map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); })
         .filter(Boolean);
-      if ('IntersectionObserver' in window && tocLinks.length && sectionTargets.length) {
+      if (tocLinks.length && sectionTargets.length) {
+        var tocRaf = null;
+
         function markActive(id) {
           tocLinks.forEach(function (a) {
             var active = a.getAttribute('href') === '#' + id;
@@ -424,15 +514,32 @@ const ogImg = await getImage({
             else a.removeAttribute('aria-current');
           });
         }
-        markActive(sectionTargets[0].id);
-        var observer = new IntersectionObserver(function (entries) {
-          var visible = entries.filter(function (e) { return e.isIntersecting; });
-          if (visible.length) {
-            visible.sort(function (a, b) { return a.boundingClientRect.top - b.boundingClientRect.top; });
-            markActive(visible[0].target.id);
+
+        function updateActiveToc() {
+          tocRaf = null;
+          var docHeight = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+          if (window.scrollY + window.innerHeight >= docHeight - 40) {
+            markActive(sectionTargets[sectionTargets.length - 1].id);
+            return;
           }
-        }, { rootMargin: '-80px 0px -65% 0px', threshold: 0 });
-        sectionTargets.forEach(function (el) { observer.observe(el); });
+          var currentId = sectionTargets[0].id;
+          for (var i = 0; i < sectionTargets.length; i += 1) {
+            if (sectionTargets[i].getBoundingClientRect().top <= 110) {
+              currentId = sectionTargets[i].id;
+            }
+          }
+          markActive(currentId);
+        }
+
+        function scheduleTocUpdate() {
+          if (tocRaf !== null) return;
+          tocRaf = requestAnimationFrame(updateActiveToc);
+        }
+
+        updateActiveToc();
+        window.addEventListener('scroll', scheduleTocUpdate, { passive: true });
+        window.addEventListener('resize', scheduleTocUpdate, { passive: true });
+        window.addEventListener('hashchange', scheduleTocUpdate);
       }
 
       // Adiciona barra superior com botão de copiar em cada bloco de código (sem sobrepor a 1ª linha)
@@ -444,8 +551,9 @@ const ogImg = await getImage({
         var bar = document.createElement('div');
         bar.className = 'code-block-bar';
 
-        var lang = pre.getAttribute('data-language');
-        if (lang && lang !== 'plaintext') {
+        var lang = (pre.getAttribute('data-language') || '').trim();
+        var hasLang = Boolean(lang && lang !== 'plaintext');
+        if (hasLang) {
           var langLabel = document.createElement('span');
           langLabel.className = 'code-lang';
           langLabel.textContent = lang;
@@ -456,17 +564,21 @@ const ogImg = await getImage({
         btn.type = 'button';
         btn.className = 'copy-code-btn';
         btn.textContent = 'copiar';
-        btn.setAttribute('aria-label', 'Copiar comando');
+        btn.setAttribute('aria-label', hasLang ? 'Copiar código (' + lang + ')' : 'Copiar código');
         var resetTimer;
         btn.addEventListener('click', function () {
-          var text = pre.innerText || pre.textContent || '';
+          var text = (pre.textContent || '').replace(/\r?\n$/, '');
           var copyFn = window.__mkCopyText
             ? window.__mkCopyText
             : function () { return Promise.resolve(false); };
           copyFn(text).then(function (ok) {
             btn.textContent = ok ? 'copiado' : 'erro';
             if (window.__mkToast) {
-              window.__mkToast(ok ? 'Comando copiado' : 'Não foi possível copiar automaticamente');
+              window.__mkToast(
+                ok
+                  ? (hasLang ? 'Código (' + lang + ') copiado' : 'Código copiado')
+                  : 'Não foi possível copiar automaticamente'
+              );
             }
             clearTimeout(resetTimer);
             resetTimer = setTimeout(function () { btn.textContent = 'copiar'; }, 1600);

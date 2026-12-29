@@ -63,7 +63,7 @@ Os dados são separados em **três camadas desacopladas** (`core/` estende apena
 
 <div class="diagram-box">
   <svg viewBox="0 0 720 124" role="img" aria-label="Arquitetura em três camadas do biblioteca-vazio: sources com arquivos locais, anchors com post-its e tags em schema 1.0.0, e estantes 3D projetadas em planta circular via MultiMeshInstance3D">
-  <g font-family="Consolas, monospace" text-anchor="middle">
+  <g font-family="var(--font-mono)" text-anchor="middle">
   <rect x="10" y="18" width="206" height="76" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2" />
   <text x="113" y="42" font-size="11" font-weight="700" fill="var(--ink)">Camada 1 · sources</text>
   <text x="113" y="59" font-size="9" fill="var(--ink-muted)">.txt/.md/.csv/.json · imgs</text>
