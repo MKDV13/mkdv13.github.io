@@ -16,6 +16,7 @@ releaseTag: "v1.0.0"
 releaseUrl: "https://github.com/MKDV13/lab-suite/releases/tag/v1.0.0"
 downloadZipUrl: "https://github.com/MKDV13/lab-suite/archive/refs/tags/v1.0.0.zip"
 downloadZipRotulo: "Baixar v1.0.0 (.zip)"
+licenca: "MIT"
 tecnologias:
   - "Python"
   - "Streamlit"

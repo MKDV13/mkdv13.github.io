@@ -19,6 +19,7 @@ downloadExtraUrl: "/demos/simulador-gnomon/kit_gnomon_fablab.zip"
 downloadExtraRotulo: "↓ Kit 3D (.STL / .STEP)"
 demoUrl: "/demos/simulador-gnomon/index.html"
 demoOnlineUrl: "https://mkdv13.github.io/simulador-gnomon/"
+licenca: "MIT"
 coautoria: "Trabalho em grupo da disciplina de Astronomia Básica (Prof. Fernando Carlos Rodrigues Pinto, FCT/UNESP): eu foquei no desenvolvimento do simulador web, enquanto Artur Novaes Gouveia (@oOmoringa) cuidou do projeto/modelagem 3D do Kit Gnômon impresso no FabLab."
 tecnologias:
   - "HTML5"
@@ -69,7 +70,7 @@ O motor `window.GnomonPhysics` roda inteiro no navegador (arquivo único `index.
   S_{\text{med}} = H\operatorname{sen}\theta + \frac{H\cos\theta}{\tan h}, \qquad \text{erro} = \arctan\!\left(\frac{H}{S_{\text{med}}}\right) - h
   $$
 
-- **Declinação magnética e erro no relógio de sol:** aplica $\text{Az}_{\text{geo}} = \text{Az}_{\text{mag}} + \delta$ para 5 cidades de referência (`Pres. Prudente/SP`, `Salvador/BA`, `Rio Branco/AC`, `Macapá/AP` e `Lisboa`) mais coordenadas personalizadas. Na demonstração aqui do site, **Presidente Prudente** interpola linearmente entre pontos do **IGRF** (`1950: −9,0°`, `1975: −12,9°`, `2000: −16,6°`, `2026: −20,1°`, e `−0,11°/ano` após `2026`), alinhada à marca de `20,1° O` (`339,9°`) gravada na base física do kit 3D; as demais cidades usam deriva secular linear local (`WMM2025`). Sem corrigir os `−20,1° W` em Presidente Prudente, alinhar um relógio de sol apenas pela bússola gera erro de **cerca de `1h20min`** (`15°/h`).
+- **Declinação magnética e erro no relógio de sol:** aplica $\text{Az}_{\text{geo}} = \text{Az}_{\text{mag}} + \delta$ para 5 cidades de referência (`Pres. Prudente/SP`, `Salvador/BA`, `Rio Branco/AC`, `Macapá/AP` e `Lisboa`) mais coordenadas personalizadas. **Presidente Prudente** interpola linearmente entre pontos do **IGRF** (`1950: −9,0°`, `1975: −12,9°`, `2000: −16,6°`, `2026: −20,1°`, e `−0,11°/ano` após `2026`), alinhada à marca de `20,1° O` (`339,9°`) gravada na base física do kit 3D; as demais cidades usam deriva secular linear local (`WMM2025`). Sem corrigir os `−20,1° W` em Presidente Prudente, alinhar um relógio de sol apenas pela bússola gera erro de **cerca de `1h20min`** (`15°/h`).
 
 ## Recursos e divisão com o Kit 3D
 

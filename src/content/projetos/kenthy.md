@@ -1,5 +1,5 @@
 ---
-ordem: 3
+ordem: 4
 titulo: "kenthy"
 subtitulo: "Workbench desktop poliglota em Tauri v2, Rust, React e motor Python"
 resumo: "Evolução desktop nativa do lab-suite para análise em Ciência de Materiais (I×V, I×t, EIS e UV-Vis). Separa a interface React/TypeScript, o shell nativo em Rust e um motor científico Python isolado via stdin/stdout, salvando tudo em arquivos .kth."
@@ -14,6 +14,7 @@ repoUrl: "https://github.com/MKDV13/kenthy"
 downloadZipUrl: "https://github.com/MKDV13/kenthy/archive/refs/heads/main.zip"
 downloadZipRotulo: "Baixar código (.zip · main)"
 avisoDownload: "Ainda não há instalador publicado em Releases. Para rodar a partir do código-fonte é preciso ter Rust/Cargo, Node.js 22 e Python 3.10+ instalados."
+licenca: "MIT"
 tecnologias:
   - "Rust"
   - "Tauri v2"
@@ -82,7 +83,7 @@ A regra mais importante do projeto é que **Rust e Python nunca abrem portas loc
 
 ## Decisões técnicas e estado atual
 
-- **Por que está marcado como *Em andamento*:** a fundação arquitetural e os 4 plugins principais já estão implementados até o **Lote 7A** (uso o termo *Lote* para organizar etapas sequenciais internas de desenvolvimento), com auditoria estática AST em `scripts/audit_plugin.py` e testes em `pytest`, `vitest` e `cargo test`. Porém, o repositório ainda não tem `README.md`, está preparando as correções de contrato e inicialização a frio do **Lote 7B** (como alinhar o timeout de `list_plugins` com o boot do sidecar `--onefile` e sincronizar manifests fallback da UI) e a unificação de versão para `0.2.0` no **Lote 7C**.
+- **Por que está marcado como *Em andamento*:** o projeto continua em `0.1.0` nos 4 manifestos (`src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `ui/package.json` e `engine/__init__.py`) rumo à `0.2.0`, ainda sem `README.md` e sem instalador publicado em Releases. Na branch `main`, já foram consolidados os helpers compartilhados em `engine/core/` (`tabular`, `plotting`, `style`, `export_bundle`, `batch`, `json_safe`), os 4 plugins (`iv_dc` com resíduos lineares e resumo OPV, `i_t` com transiente/fotoresposta, `eis` com validação Lin-KK, ajuste CNLS e suporte ZPlot/tabular, e `uv_vis` com análise espectral), além de `tauri-plugin-updater` e `scripts/check_versions.py`, `scripts/audit_plugin.py` e `scripts/oracle_compare.py`. A cobertura atual soma `15` arquivos de teste em `pytest`, além de `vitest`, `cargo test` e `cargo clippy`.
 - **Prevenção de processos órfãos no Windows:** o shell Rust usa **Windows Job Objects** (`windows-sys`), garantindo que se o aplicativo fechar ou travar, o sidecar Python encerra junto automaticamente.
 - **Imports tardios (*lazy imports*):** bibliotecas pesadas (`numpy`, `pandas`, `scipy`, `matplotlib`, `xlrd`) não entram no topo dos módulos para manter o boot rápido e permitir descoberta instantânea dos plugins.
 
@@ -105,6 +106,9 @@ Comandos de validação usados no repositório:
 .venv\Scripts\python.exe scripts\audit_plugin.py
 .venv\Scripts\ruff.exe check engine scripts tests
 .venv\Scripts\python.exe -m pytest tests -q
-npm --prefix ui run typecheck && npm --prefix ui test && npm --prefix ui run build
+npm --prefix ui run typecheck
+npm --prefix ui test
+npm --prefix ui run build
 cargo test --manifest-path src-tauri\Cargo.toml
+cargo clippy --manifest-path src-tauri\Cargo.toml --all-targets -- -D warnings
 ```

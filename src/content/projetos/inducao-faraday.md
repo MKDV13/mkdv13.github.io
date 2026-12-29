@@ -17,6 +17,7 @@ downloadZipUrl: "https://github.com/MKDV13/inducao-faraday/archive/refs/heads/ma
 downloadZipRotulo: "Baixar simulador (.zip · main)"
 demoUrl: "/demos/inducao-faraday/index.html"
 demoOnlineUrl: "https://mkdv13.github.io/inducao-faraday/"
+licenca: "MIT"
 tecnologias:
   - "HTML5"
   - "CSS3"

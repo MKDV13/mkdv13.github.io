@@ -1,25 +1,28 @@
 ---
 ordem: 1
 titulo: "handwrite-py"
-subtitulo: "Texto digitado e equações LaTeX em páginas A4 manuscritas com a própria caligrafia"
-resumo: "Aplicação desktop para Windows e CLI que transforma texto UTF-8 e fórmulas em LaTeX Nível 3 em páginas A4 manuscritas usando múltiplas variações reais da própria letra, além de preencher regiões sobre PDFs existentes."
+subtitulo: "Texto digitado, LaTeX, artbooks e quadrinhos em páginas manuscritas com a própria caligrafia"
+resumo: "Aplicação desktop para Windows e CLI que transforma texto UTF-8 e fórmulas em LaTeX Nível 3 em páginas manuscritas com variações reais da própria letra, além de preencher PDFs, montar livretos/artbooks e letreirar quadrinhos com exportação PDF, PNG e CBZ."
 categoria: "principal"
 tipo: "Desktop Windows + CLI"
 estado: "pronto"
-estadoRotulo: "Pronto · v1.3.4"
-versao: "v1.3.4"
+estadoRotulo: "Pronto · v1.4.2"
+versao: "v1.4.2"
 branchPadrao: "main"
 publico: true
 hasMath: true
 repoUrl: "https://github.com/MKDV13/handwrite-py"
-releaseTag: "v1.3.4"
-releaseUrl: "https://github.com/MKDV13/handwrite-py/releases/tag/v1.3.4"
-releaseAssetUrl: "https://github.com/MKDV13/handwrite-py/releases/download/v1.3.4/HandwritePy.exe"
+releaseTag: "v1.4.2"
+releaseUrl: "https://github.com/MKDV13/handwrite-py/releases/tag/v1.4.2"
+releaseAssetUrl: "https://github.com/MKDV13/handwrite-py/releases/download/v1.4.2/HandwritePy.exe"
 releaseAssetNome: "HandwritePy.exe"
 releaseAssetTamanho: "~138 MB"
-downloadZipUrl: "https://github.com/MKDV13/handwrite-py/archive/refs/tags/v1.3.4.zip"
+downloadZipUrl: "https://github.com/MKDV13/handwrite-py/archive/refs/tags/v1.4.2.zip"
 downloadZipRotulo: "Baixar código (.zip)"
+downloadExtraUrl: "https://github.com/MKDV13/handwrite-py/releases/download/v1.4.2/SHA256SUMS.txt"
+downloadExtraRotulo: "↓ SHA256SUMS.txt"
 avisoDownload: "Aviso do Windows SmartScreen: o HandwritePy.exe não tem assinatura digital paga (Authenticode), então o Windows pode exibir alerta na primeira abertura. Cada release publica o arquivo SHA256SUMS.txt para conferência."
+licenca: "MIT"
 tecnologias:
   - "Python"
   - "pywebview"
@@ -52,7 +55,7 @@ esquema: "handwrite"
 
 Quando alguém tenta gerar texto manuscrito no computador com uma fonte comum, o resultado parece mecânico logo de cara: toda letra `a` sai exatamente igual, o ritmo da linha é rígido e equações matemáticas com frações, integrais ou matrizes não encaixam direito sobre a pauta.
 
-Eu criei o **handwrite-py** para transformar texto em UTF-8 e fórmulas em **LaTeX** (linguagem usada para escrever matemática estruturada) em páginas A4 em PDF ou PNG com **múltiplas variações reais da minha própria caligrafia**. Ele também traz um modo para desenhar áreas sobre um PDF existente (**PDF Regions**) e preencher cada campo com texto manuscrito, além do **Digital Pad** para capturar caracteres direto com mouse, toque ou caneta.
+Eu criei o **handwrite-py** para transformar texto em UTF-8 e fórmulas em **LaTeX** (linguagem usada para escrever matemática estruturada) em páginas A4 em PDF ou PNG com **múltiplas variações reais da minha própria caligrafia**. Ele também traz um modo para desenhar áreas sobre um PDF existente (**PDF Regions**) e preencher cada campo com texto manuscrito, o **Digital Pad** para capturar caracteres direto com mouse, toque ou caneta e, desde a série **`v1.4.0`–`v1.4.2`**, ferramentas de tamanho físico de página, imposição de livretos/artbooks e estúdio de quadrinhos.
 
 ## Como funciona por dentro
 
@@ -80,9 +83,9 @@ O fluxo completo tem quatro etapas encadeadas — todas também acessíveis via 
   <line x1="526" y1="55" x2="552" y2="55" stroke="var(--ink)" stroke-width="1.3" />
   <polygon points="552,55 545,51 545,59" fill="var(--ink)" />
   <rect x="554" y="18" width="158" height="74" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3" />
-  <text x="633" y="42" font-size="11" font-weight="700" fill="var(--ink)">4. Composição A4</text>
-  <text x="633" y="59" font-size="9.5" fill="var(--ink-muted)">pauta mm / PDF Regions</text>
-  <text x="633" y="74" font-size="9.5" fill="var(--ink-soft)">PDF ou PNG (300 DPI)</text>
+  <text x="633" y="42" font-size="11" font-weight="700" fill="var(--ink)">4. Composição / Export</text>
+  <text x="633" y="59" font-size="9.5" fill="var(--ink-muted)">pauta, livreto, HQ</text>
+  <text x="633" y="74" font-size="9.5" fill="var(--ink-soft)">PDF, PNG ou CBZ</text>
   <text x="360" y="109" font-size="9" fill="var(--ink-soft)">2480 × 3508 px canônicos · escrita atômica em metadados.json · projetos .hwpy</text>
   </g>
   </svg>
@@ -106,21 +109,29 @@ O fluxo completo tem quatro etapas encadeadas — todas também acessíveis via 
 
    Os elementos são compostos sobre pautas embutidas (`6`, `7`, `8` ou `10 mm`), sobre uma folha personalizada em PDF/imagem (com detecção automática de linhas e margens) ou dentro de regiões desenhadas sobre um PDF, com opção de acabamento visual de folha escaneada (papel off-white, textura e micro-rotação).
 
+## Artbooks, livretos e estúdio de quadrinhos (v1.4.0 – v1.4.2)
+
+- **Formatos físicos de página (`v1.4.0`, `paper.py`):** presets `Original`, `A4`, `A5`, `B5` (`176 × 250 mm`), `Quadrinho US` (`170 × 260 mm`), `Quadrado 21 × 21 cm`, `A3`, `Carta`, `Ofício` ou dimensões personalizadas (`50` a `600 mm`), com orientação retrato/paisagem e ajuste `contain`/`cover`/`stretch`. Em **PDF Regions**, agora é possível anexar mais PDFs ou imagens, reordenar e remover páginas.
+- **Qualidade de exportação, livreto e limpeza de scan (`v1.4.1`, `artbook.py`):** quatro perfis (`lossless` vetorial via PyMuPDF, `print_600` em `600 DPI`, `standard_300` em `300 DPI` e `web` em `200 DPI`), escolha de escopo do modo escaneado (`ink_only` preservando a arte ou `full_page`), imposição de livreto 2-up (`LTR` ocidental ou `RTL` mangá, folhas `Auto`, `A4`, `A3` ou `Carta` paisagem e marcas sutis de dobra), ajustes não-destrutivos por página (rotação `0°/90°/180°/270°`, recorte de bordas, ponto branco/preto, escala de cinza e remoção de ruído claro) e faixa de miniaturas arrastável.
+- **Estúdio de quadrinhos e exportação PNG/CBZ (`v1.4.2`, `comics.py`):** formas de região `rect`, `rounded` e `ellipse` (balões ovais com quebra elíptica), padding interno (`0–25%`), auto-ajuste de escala para caber na caixa, rotação livre (`-180°` a `+180°`), contorno/halo colorido (`0–12 px`) sobre arte escura, `4` presets integrados mais até `32` presets personalizados salvos no `.hwpy` e exportação em sequência numerada de PNGs ou arquivo `.cbz`.
+
 ## Decisões técnicas (e um limite honesto)
 
 - **Centro dos fiduciais pelo cruzamento das diagonais:** sob perspectiva inclinada, a média simples dos pixels de um quadrado desloca levemente o centro. Por isso `_centro_projetivo` extrai os 4 vértices do contorno e calcula a interseção das diagonais, que permanece correta mesmo com a folha inclinada na foto.
 - **Glifos isolados (limite real):** o projeto trabalha com um caractere recortado por vez. O resultado fica natural em **letra de forma (bastão) ou semi-cursiva**, mas **não** em caligrafia cursiva totalmente emendada, porque ligar uma letra na outra exigiria modelar combinações de pares vizinhos.
 - **Janela desktop via `pywebview` com filtro de portas:** a interface HTML/JS roda num servidor HTTP em `127.0.0.1`. Em `main.py`, `escolher_porta_segura_localhost` sorteia uma porta livre evitando toda a lista `PORTAS_RESTRITAS_CHROMIUM` (portas que o motor WebView2/Chromium bloqueia por segurança).
 - **Persistência segura e auto-atualizador:** gravações de perfil usam arquivo temporário + `os.replace` para não corromper `metadados.json`. No Windows, o atualizador embutido confere o hash em `SHA256SUMS.txt`, espera os dois processos do PyInstaller `onefile` encerrarem e só então troca o executável por um script externo com rollback.
+- **Qualidade e CI:** suíte automatizada com **24** arquivos `test_*.py` (`pytest`), além de `ruff check`, `python scripts/bump_version.py --check` e checagem de sintaxe JavaScript com `node --check` em `ui/js/*.js`.
 - **Privacidade:** glifos pessoais, fotos, PDFs exportados e projetos `.hwpy` ficam ignorados no `.gitignore`. No modo executável, os dados vão para `%LOCALAPPDATA%\HandwritePy` (ou ficam na pasta do `.exe` em modo portátil).
 
 ## Como instalar e rodar
 
 ### 1. Windows (sem instalar Python)
 
-1. Baixe `HandwritePy.exe` na release `v1.3.4` (botão no topo desta página).
-2. Abra o arquivo. Se aparecer o aviso do **Windows SmartScreen**, clique em **Mais informações → Executar assim mesmo**.
-3. O perfil **Demo** (`267` caracteres, `534` variações) já vem embutido para você testar texto, pauta e LaTeX imediatamente.
+1. Baixe `HandwritePy.exe` na release `v1.4.2` (botão no topo desta página).
+2. *(Recomendado)* Confira o hash SHA-256 contra `SHA256SUMS.txt` da release (`160a37cff592fadc863d093d715bfe5728b104c7a97ab86692ba1843e46c6f71`).
+3. Abra o arquivo. Se aparecer o aviso do **Windows SmartScreen**, clique em **Mais informações → Executar assim mesmo**.
+4. O perfil **Demo** (`267` caracteres, `534` variações) já vem embutido para você testar texto, pauta e LaTeX imediatamente.
 
 ### 2. Pelo código-fonte (Windows, Linux ou macOS)
 

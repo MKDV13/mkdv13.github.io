@@ -48,6 +48,7 @@ const rawZipLabel = downloadZipRotulo
 const effectivePrimaryLabel = releaseAssetUrl
   ? `↓ Baixar ${releaseAssetNome ?? releaseTag ?? 'release'}${releaseAssetTamanho ? ` (${releaseAssetTamanho})` : ''}`
   : rawZipLabel;
+const isExternalExtra = Boolean(downloadExtraUrl && /^https?:\/\//i.test(downloadExtraUrl));
 ---
 <div class="download-actions-wrap">
   <div class="actions">
@@ -70,9 +71,15 @@ const effectivePrimaryLabel = releaseAssetUrl
     )}
 
     {publico && downloadExtraUrl && downloadExtraRotulo && (
-      <a class={`btn ${compacto ? 'btn-sm' : ''}`} href={downloadExtraUrl} download>
-        {downloadExtraRotulo}
-      </a>
+      isExternalExtra ? (
+        <a class={`btn ${compacto ? 'btn-sm' : ''}`} href={downloadExtraUrl} target="_blank" rel="noopener noreferrer">
+          {downloadExtraRotulo}
+        </a>
+      ) : (
+        <a class={`btn ${compacto ? 'btn-sm' : ''}`} href={downloadExtraUrl} download>
+          {downloadExtraRotulo}
+        </a>
+      )
     )}
 
     {publico && demoOnlineUrl && !compacto && (
