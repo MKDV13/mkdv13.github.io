@@ -1,5 +1,5 @@
 ---
-import { Picture, getImage } from 'astro:assets';
+import { Picture } from 'astro:assets';
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import DownloadActions from '../../components/DownloadActions.astro';
@@ -43,20 +43,10 @@ const gallerySizes =
     : galleryItems.length === 3
       ? '(max-width: 620px) calc(100vw - 40px), (max-width: 920px) calc((100vw - 56px) / 2), 350px'
       : '(max-width: 680px) calc(100vw - 40px), (max-width: 1120px) calc((100vw - 56px) / 2), 532px';
-const targetOgWidth = Math.min(1200, d.capturaPrincipal.src.width);
-const ogImg = await getImage({
-  src: d.capturaPrincipal.src,
-  width: targetOgWidth,
-  format: 'jpeg',
-  quality: 82,
-});
-const rawOgW = Number(ogImg.attributes.width);
-const rawOgH = Number(ogImg.attributes.height);
-const ogImageWidth = Number.isFinite(rawOgW) && rawOgW > 0 ? Math.round(rawOgW) : targetOgWidth;
-const ogImageHeight =
-  Number.isFinite(rawOgH) && rawOgH > 0
-    ? Math.round(rawOgH)
-    : Math.round((d.capturaPrincipal.src.height / d.capturaPrincipal.src.width) * ogImageWidth);
+const ogImagePath = `/og/${proj.id}.png`;
+const ogImageWidth = 1200;
+const ogImageHeight = 630;
+const ogImageAlt = `${d.titulo} — ${d.subtitulo} (Matheus Kennedy · FCT/UNESP)`;
 
 function extractProgrammingLanguages(tecnologias: string[]): string[] {
   const rules: Array<[RegExp, string]> = [
@@ -82,7 +72,7 @@ function extractProgrammingLanguages(tecnologias: string[]): string[] {
 const siteBase = Astro.site ?? new URL('https://mkdv13.github.io');
 const siteUrl = siteBase.toString().replace(/\/$/, '');
 const canonicalUrl = new URL(Astro.url.pathname, siteBase).toString();
-const resolvedOgImage = new URL(ogImg.src, siteBase).toString();
+const resolvedOgImage = new URL(ogImagePath, siteBase).toString();
 const licenseValue = d.licenca === 'MIT' ? 'https://opensource.org/license/mit' : d.licenca;
 const projectJsonLd: Array<Record<string, unknown>> = [
   {
@@ -134,10 +124,10 @@ const projectJsonLd: Array<Record<string, unknown>> = [
   title={`${d.titulo} — Matheus Kennedy`}
   description={d.resumo}
   hasMath={d.hasMath}
-  ogImage={ogImg.src}
+  ogImage={ogImagePath}
   ogImageWidth={ogImageWidth}
   ogImageHeight={ogImageHeight}
-  ogImageAlt={d.capturaPrincipal.alt}
+  ogImageAlt={ogImageAlt}
   ogType="article"
   jsonLd={projectJsonLd}
 >

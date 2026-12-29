@@ -233,6 +233,7 @@ const requiredFiles = [
   'demos/inducao-faraday/index.html',
   'demos/simulador-gnomon/index.html',
   'demos/simulador-gnomon/kit_gnomon_fablab.zip',
+  ...projectSlugs.map((slug) => `og/${slug}.png`),
   ...projectSlugs.map((slug) => `projetos/${slug}/index.html`),
 ];
 
@@ -499,6 +500,44 @@ if (imageErrors === 0) {
 // 4. OG / canonical / noindex / JSON-LD metadata
 // ---------------------------------------------------------------------------
 let metaErrors = 0;
+let ogCardErrors = 0;
+const EXPECTED_OG_WIDTH = 1200;
+const EXPECTED_OG_HEIGHT = 630;
+const referencedOgPaths = new Set();
+
+function isValidPngSignature(filePath) {
+  const buf = fs.readFileSync(filePath);
+  return buf.length >= 24 && buf.readUInt32BE(0) === 0x89504e47;
+}
+
+const ogDir = path.join(DIST, 'og');
+if (!exists(ogDir) || !fs.statSync(ogDir).isDirectory()) {
+  fail('og-cards', 'Pasta dist/og/ ausente após o build.');
+  ogCardErrors += 1;
+} else {
+  for (const slug of projectSlugs) {
+    const ogRel = `og/${slug}.png`;
+    const ogFile = path.join(DIST, ogRel);
+    if (!exists(ogFile)) {
+      fail('og-cards', `Card Open Graph ausente: dist/${ogRel}`);
+      ogCardErrors += 1;
+      continue;
+    }
+    if (!isValidPngSignature(ogFile)) {
+      fail('og-cards', `Card Open Graph inválido (assinatura PNG incorreta): dist/${ogRel}`);
+      ogCardErrors += 1;
+      continue;
+    }
+    const dims = getImageDimensions(ogFile);
+    if (dims.width !== EXPECTED_OG_WIDTH || dims.height !== EXPECTED_OG_HEIGHT) {
+      fail(
+        'og-cards',
+        `Card Open Graph fora de dimensão em dist/${ogRel}: esperado ${EXPECTED_OG_WIDTH}×${EXPECTED_OG_HEIGHT}, obtido ${dims.width}×${dims.height}.`,
+      );
+      ogCardErrors += 1;
+    }
+  }
+}
 
 function extractMetaMap(htmlNoScripts) {
   const byName = new Map();
@@ -622,10 +661,19 @@ for (const { rel, raw, stripped } of pageData.values()) {
     }
   }
 
-  // Verify og:image file & dimensions
+  // Verify og:image URL, twitter:image parity, existence & exact 1200x630 dimensions
   const ogImageUrl = byProp.get('og:image') ?? '';
-  if (ogImageUrl.startsWith(SITE_ORIGIN)) {
+  const twitterImageUrl = byName.get('twitter:image') ?? '';
+  if (twitterImageUrl && ogImageUrl && twitterImageUrl !== ogImageUrl) {
+    fail('meta', `${rel}: twitter:image (${twitterImageUrl}) diverge de og:image (${ogImageUrl}).`);
+    metaErrors += 1;
+  }
+  if (!ogImageUrl.startsWith(`${SITE_ORIGIN}/`)) {
+    fail('meta', `${rel}: og:image deve apontar para origem própria ${SITE_ORIGIN}/ (recebido: ${ogImageUrl}).`);
+    metaErrors += 1;
+  } else {
     const ogPathname = new URL(ogImageUrl).pathname;
+    referencedOgPaths.add(ogPathname);
     const ogFile = resolveDistPath(ogPathname);
     if (!exists(ogFile)) {
       fail('meta', `${rel}: arquivo og:image ausente em dist (${ogPathname}).`);
@@ -641,7 +689,24 @@ for (const { rel, raw, stripped } of pageData.values()) {
         );
         metaErrors += 1;
       }
+      if (actual.width !== EXPECTED_OG_WIDTH || actual.height !== EXPECTED_OG_HEIGHT) {
+        fail(
+          'meta',
+          `${rel}: og:image fora da proporção padrão ${EXPECTED_OG_WIDTH}×${EXPECTED_OG_HEIGHT} (real ${actual.width}×${actual.height} em ${ogPathname}).`,
+        );
+        metaErrors += 1;
+      }
     }
+  }
+
+  const projectSlugMatch = /^projetos\/([^/]+)\/index\.html$/.exec(rel);
+  const expectedProjectOgUrl = projectSlugMatch ? `${SITE_ORIGIN}/og/${projectSlugMatch[1]}.png` : null;
+  if (expectedProjectOgUrl && ogImageUrl !== expectedProjectOgUrl) {
+    fail(
+      'og-cards',
+      `${rel}: og:image deve apontar para ${expectedProjectOgUrl} (encontrado: ${ogImageUrl}).`,
+    );
+    ogCardErrors += 1;
   }
 
   // Verify JSON-LD
@@ -672,12 +737,44 @@ for (const { rel, raw, stripped } of pageData.values()) {
         fail('jsonld', `${rel}: SoftwareSourceCode sem programmingLanguage.`);
         metaErrors += 1;
       }
+      if (expectedProjectOgUrl && sw.image !== expectedProjectOgUrl) {
+        fail(
+          'jsonld',
+          `${rel}: SoftwareSourceCode.image deve apontar para ${expectedProjectOgUrl} (encontrado: ${sw.image}).`,
+        );
+        metaErrors += 1;
+      }
     }
     if (!types.includes('BreadcrumbList')) {
       fail('jsonld', `${rel}: JSON-LD BreadcrumbList ausente.`);
       metaErrors += 1;
     }
   }
+}
+
+if (exists(ogDir) && fs.statSync(ogDir).isDirectory()) {
+  const expectedOgFiles = new Set(projectSlugs.map((slug) => `${slug}.png`));
+  for (const fname of fs.readdirSync(ogDir).sort()) {
+    const ogPath = path.join(ogDir, fname);
+    if (!fs.statSync(ogPath).isFile()) {
+      fail('og-cards', `Entrada inesperada em dist/og/: ${fname}`);
+      ogCardErrors += 1;
+      continue;
+    }
+    if (!expectedOgFiles.has(fname)) {
+      fail('og-cards', `Arquivo órfão/inesperado em dist/og/${fname}`);
+      ogCardErrors += 1;
+      continue;
+    }
+    if (!referencedOgPaths.has(`/og/${fname}`)) {
+      fail('og-cards', `Card Open Graph não referenciado por nenhuma página: dist/og/${fname}`);
+      ogCardErrors += 1;
+    }
+  }
+}
+
+if (ogCardErrors === 0) {
+  pass('Cards Open Graph (dist/og/)', `${projectSlugs.length} PNGs válidos em ${EXPECTED_OG_WIDTH}×${EXPECTED_OG_HEIGHT}, zero órfãos`);
 }
 
 if (metaErrors === 0) {
