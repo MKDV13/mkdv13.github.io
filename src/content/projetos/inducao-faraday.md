@@ -34,6 +34,18 @@ galeria:
   - src: "../../assets/projetos/inducao-faraday-escuro.png"
     alt: "Simulador de Indução Eletromagnética em tema Escuro com a camada pedagógica da Lei de Lenz ativada, mostrando polos induzidos N e S, vetor B_ind e seta de repulsão"
     legenda: "Tema Escuro (tecla T) com a camada Lei de Lenz (tecla L) ligada, exibindo polos induzidos, vetor B_ind e força de repulsão."
+comparador:
+  titulo: "Sala Clara × Tema Escuro (Lei de Lenz)"
+  legenda: "Arraste a divisória (ou use ← →, Home e End) para alternar entre o tema Sala Clara para projetores e o tema Escuro com a camada vetorial da Lei de Lenz."
+  posicaoInicial: 50
+  antes:
+    src: "../../assets/projetos/inducao-faraday-claro.png"
+    rotulo: "Sala Clara"
+    alt: "Simulador de Indução Eletromagnética em tema Sala Clara com bobina, ímã em barra e osciloscópio sincronizado"
+  depois:
+    src: "../../assets/projetos/inducao-faraday-escuro.png"
+    rotulo: "Tema Escuro · Lei de Lenz"
+    alt: "Simulador de Indução Eletromagnética em tema Escuro com a camada pedagógica da Lei de Lenz ativada"
 ---
 
 ## Por que criei este simulador

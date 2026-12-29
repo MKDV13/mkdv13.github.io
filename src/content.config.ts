@@ -23,6 +23,7 @@ const projetos = defineCollection({
       releaseAssetUrl: z.string().url().optional(),
       releaseAssetNome: z.string().optional(),
       releaseAssetTamanho: z.string().optional(),
+      releaseAssetSha256: z.string().regex(/^[0-9a-f]{64}$/i).optional(),
       downloadZipUrl: z.string().url().optional(),
       downloadZipRotulo: z.string().optional(),
       downloadExtraUrl: z.string().optional(),
@@ -49,6 +50,23 @@ const projetos = defineCollection({
           }),
         )
         .default([]),
+      comparador: z
+        .object({
+          titulo: z.string(),
+          legenda: z.string(),
+          posicaoInicial: z.number().min(0).max(100).default(50),
+          antes: z.object({
+            src: image(),
+            alt: z.string(),
+            rotulo: z.string(),
+          }),
+          depois: z.object({
+            src: image(),
+            alt: z.string(),
+            rotulo: z.string(),
+          }),
+        })
+        .optional(),
       atualizadoEm: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     }),
 });

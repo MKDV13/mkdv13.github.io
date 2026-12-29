@@ -16,6 +16,7 @@ releaseUrl: "https://github.com/MKDV13/biblioteca-vazio/releases/tag/v1.0.0"
 releaseAssetUrl: "https://github.com/MKDV13/biblioteca-vazio/releases/download/v1.0.0/BibliotecaDoVazio-v1.0.0-win64.zip"
 releaseAssetNome: "BibliotecaDoVazio-v1.0.0-win64.zip"
 releaseAssetTamanho: "~37,5 MB"
+releaseAssetSha256: "08e47d84e62da669c43e8574199bc54a285f3c9e466f9e25a6f31e151b8c3f5b"
 downloadZipUrl: "https://github.com/MKDV13/biblioteca-vazio/archive/refs/tags/v1.0.0.zip"
 downloadZipRotulo: "Baixar código (.zip)"
 downloadExtraUrl: "https://github.com/MKDV13/biblioteca-vazio/releases/download/v1.0.0/SHA256SUMS.txt"
@@ -48,6 +49,18 @@ galeria:
   - src: "../../assets/projetos/biblioteca-vazio-relogio.png"
     alt: "Relógio de tambor em latão com pergaminho retrátil de estatísticas aberto"
     legenda: "Relógio de tambor em latão (DeskClockRig): hora real do sistema com pergaminho retrátil de estatísticas."
+comparador:
+  titulo: "Modo Vazio × Galeria Taygeta"
+  legenda: "Arraste a divisória (ou use ← →, Home e End) para comparar o mesmo enquadramento no Modo Vazio e na Galeria Taygeta."
+  posicaoInicial: 50
+  antes:
+    src: "../../assets/projetos/biblioteca-vazio-vazio.png"
+    rotulo: "Modo Vazio"
+    alt: "Mesa iluminada pelo abajur com estantes emergindo no modo Vazio Puro"
+  depois:
+    src: "../../assets/projetos/biblioteca-vazio-taygeta.png"
+    rotulo: "Galeria Taygeta"
+    alt: "Mesa iluminada pelo abajur com estantes circulares e galeria Taygeta ao fundo no biblioteca-vazio"
 ---
 
 ## O problema que resolve

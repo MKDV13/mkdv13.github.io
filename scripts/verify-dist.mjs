@@ -886,7 +886,16 @@ for (const rel of ['index.html', '404.html']) {
     const cssPath = resolveDistPath(link.href.split('?')[0]);
     if (!exists(cssPath)) continue;
     const cssText = readUtf8(cssPath);
-    for (const forbidden of ['.lightbox-dialog', '.prose-wrap', '.demo-panel', '.gallery-grid']) {
+    for (const forbidden of [
+      '.lightbox-dialog',
+      '.prose-wrap',
+      '.demo-panel',
+      '.gallery-grid',
+      '.before-after',
+      '.reading-progress',
+      '.back-to-top',
+      '.checksum-box',
+    ]) {
       // Allow selector inside @media print? print.css intentionally hides/resets .lightbox-dialog and .prose-wrap
       // Strip @media print blocks before checking project-only runtime CSS
       const cssNoPrint = cssText.replace(/@media\s+print\s*\{(?:[^{}]*|\{[^{}]*\})*\}/g, '');
@@ -940,6 +949,113 @@ if (bundleErrors === 0) {
   pass(
     'Escopo de CSS e preloads KaTeX',
     `index/404 sem CSS exclusivo de projeto; ${mathPagesChecked} páginas com math e ${nonMathPagesChecked} sem math validadas`,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 9. Interactive Before/After comparator (presence, assets & JS isolation)
+// ---------------------------------------------------------------------------
+let comparatorErrors = 0;
+let comparatorBlocksChecked = 0;
+let comparatorAssetRefsChecked = 0;
+let nonComparatorPagesChecked = 0;
+const expectedComparatorPages = new Set([
+  'projetos/biblioteca-vazio/index.html',
+  'projetos/inducao-faraday/index.html',
+]);
+const comparatorScriptRe = /customElements\.define\(\s*['"]before-after['"]|BeforeAfterElement|data-ba-preset/;
+
+for (const { rel, raw, stripped } of pageData.values()) {
+  const blocks = stripped.match(/<before-after\b[\s\S]*?<\/before-after>/gi) ?? [];
+  const isExpected = expectedComparatorPages.has(rel);
+
+  if (isExpected && blocks.length === 0) {
+    fail('before-after', `${rel}: comparador <before-after> esperado, mas ausente.`);
+    comparatorErrors += 1;
+    continue;
+  }
+  if (!isExpected && blocks.length > 0) {
+    fail('before-after', `${rel}: comparador <before-after> inesperado nesta página.`);
+    comparatorErrors += 1;
+    continue;
+  }
+
+  if (!isExpected) {
+    nonComparatorPagesChecked += 1;
+    const scriptTagRe = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+    let sm;
+    while ((sm = scriptTagRe.exec(raw)) !== null) {
+      const attrs = parseAttrs(sm[1]);
+      if (attrs.src && attrs.src.startsWith('/')) {
+        const scriptFile = resolveDistPath(attrs.src.split('?')[0]);
+        if (exists(scriptFile) && comparatorScriptRe.test(readUtf8(scriptFile))) {
+          fail('before-after', `${rel}: carrega script do comparador (${attrs.src}) sem usar <before-after>.`);
+          comparatorErrors += 1;
+        }
+      } else if (sm[2] && comparatorScriptRe.test(sm[2])) {
+        fail('before-after', `${rel}: contém script inline do comparador sem usar <before-after>.`);
+        comparatorErrors += 1;
+      }
+    }
+    continue;
+  }
+
+  for (const block of blocks) {
+    comparatorBlocksChecked += 1;
+    const sliderTags = getTags(block, 'div').filter((t) => t.role === 'slider');
+    if (sliderTags.length !== 1) {
+      fail('before-after', `${rel}: esperado exatamente 1 elemento role="slider" dentro de <before-after>, encontrado ${sliderTags.length}.`);
+      comparatorErrors += 1;
+    } else {
+      const slider = sliderTags[0];
+      if (slider.tabindex !== '0') {
+        fail('before-after', `${rel}: slider do comparador sem tabindex="0".`);
+        comparatorErrors += 1;
+      }
+      if (slider['aria-valuemin'] !== '0' || slider['aria-valuemax'] !== '100') {
+        fail('before-after', `${rel}: slider do comparador deve definir aria-valuemin="0" e aria-valuemax="100".`);
+        comparatorErrors += 1;
+      }
+      if (!/^\d+$/.test(slider['aria-valuenow'] ?? '')) {
+        fail('before-after', `${rel}: slider do comparador sem aria-valuenow numérico.`);
+        comparatorErrors += 1;
+      }
+    }
+
+    const imgs = getTags(block, 'img');
+    if (imgs.length < 2) {
+      fail('before-after', `${rel}: comparador deve conter ao menos 2 imagens <img> (encontradas ${imgs.length}).`);
+      comparatorErrors += 1;
+    }
+
+    for (const tag of [...imgs, ...getTags(block, 'source')]) {
+      if (tag.src && tag.src.startsWith('/')) {
+        comparatorAssetRefsChecked += 1;
+        const assetPath = resolveDistPath(tag.src.split('?')[0]);
+        if (!exists(assetPath)) {
+          fail('before-after', `${rel}: asset do comparador ausente em dist (${tag.src}).`);
+          comparatorErrors += 1;
+        }
+      }
+      if (tag.srcset) {
+        for (const candidate of parseSrcset(tag.srcset)) {
+          if (!candidate.url.startsWith('/')) continue;
+          comparatorAssetRefsChecked += 1;
+          const assetPath = resolveDistPath(candidate.url.split('?')[0]);
+          if (!exists(assetPath)) {
+            fail('before-after', `${rel}: candidato srcset do comparador ausente em dist (${candidate.url}).`);
+            comparatorErrors += 1;
+          }
+        }
+      }
+    }
+  }
+}
+
+if (comparatorErrors === 0) {
+  pass(
+    'Comparador Antes/Depois',
+    `${comparatorBlocksChecked} comparadores acessíveis, ${comparatorAssetRefsChecked} assets válidos, ${nonComparatorPagesChecked} páginas isoladas sem JS do comparador`,
   );
 }
 

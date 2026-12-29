@@ -4,6 +4,7 @@ import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import DownloadActions from '../../components/DownloadActions.astro';
 import DemoEmbed from '../../components/DemoEmbed.astro';
+import BeforeAfter from '../../components/BeforeAfter.astro';
 import Lightbox from '../../components/Lightbox.astro';
 import ProjectToc from '../../components/ProjectToc.astro';
 import '../../styles/project.css';
@@ -47,6 +48,11 @@ const ogImagePath = `/og/${proj.id}.png`;
 const ogImageWidth = 1200;
 const ogImageHeight = 630;
 const ogImageAlt = `${d.titulo} — ${d.subtitulo} (Matheus Kennedy · FCT/UNESP)`;
+const sha256Lower = d.releaseAssetSha256 ? d.releaseAssetSha256.toLowerCase() : undefined;
+const psCheckCmd =
+  sha256Lower && d.releaseAssetNome
+    ? `(Get-FileHash -Algorithm SHA256 .\\${d.releaseAssetNome}).Hash -eq '${sha256Lower}'`
+    : undefined;
 
 function extractProgrammingLanguages(tecnologias: string[]): string[] {
   const rules: Array<[RegExp, string]> = [
@@ -131,6 +137,10 @@ const projectJsonLd: Array<Record<string, unknown>> = [
   ogType="article"
   jsonLd={projectJsonLd}
 >
+  <div class="reading-progress" id="readingProgress" aria-hidden="true">
+    <div class="reading-progress-bar" id="readingProgressBar"></div>
+  </div>
+
   <nav class="breadcrumb" aria-label="Caminho de navegação">
     <a href="/">← Início</a>
     <span aria-hidden="true">/</span>
@@ -201,6 +211,37 @@ const projectJsonLd: Array<Record<string, unknown>> = [
         demoAnchor={d.demoUrl ? '#demo' : undefined}
         demoOnlineUrl={d.demoOnlineUrl}
       />
+      {sha256Lower && psCheckCmd && d.releaseAssetNome && (
+        <div class="checksum-box" role="region" aria-label={`Conferência SHA-256 de ${d.releaseAssetNome}`}>
+          <div class="checksum-head">
+            <span class="checksum-title">Conferência SHA-256 · {d.releaseAssetNome}</span>
+            <div class="checksum-actions">
+              <button
+                type="button"
+                class="copy-code-btn checksum-copy-btn"
+                data-checksum-copy={psCheckCmd}
+                data-checksum-toast="Comando PowerShell SHA-256 copiado"
+                aria-label="Copiar comando PowerShell para conferir SHA-256"
+              >
+                Copiar comando PowerShell
+              </button>
+              <button
+                type="button"
+                class="copy-code-btn checksum-copy-btn"
+                data-checksum-copy={sha256Lower}
+                data-checksum-toast="Hash SHA-256 copiado"
+                aria-label="Copiar hash SHA-256 esperado"
+              >
+                Copiar hash
+              </button>
+            </div>
+          </div>
+          <pre class="checksum-cmd"><code>{psCheckCmd}</code></pre>
+          <p class="checksum-meta">
+            Hash esperado: <code class="checksum-hash">{sha256Lower}</code> — Retorna <code>True</code> no PowerShell se o arquivo baixado estiver íntegro.
+          </p>
+        </div>
+      )}
     </div>
   </section>
 
@@ -251,6 +292,16 @@ const projectJsonLd: Array<Record<string, unknown>> = [
       })}
     </div>
   </section>
+
+  {d.comparador && (
+    <BeforeAfter
+      titulo={d.comparador.titulo}
+      legenda={d.comparador.legenda}
+      posicaoInicial={d.comparador.posicaoInicial}
+      antes={d.comparador.antes}
+      depois={d.comparador.depois}
+    />
+  )}
 
   <Lightbox count={galleryItems.length} initialOriginalSrc={galleryItems[0]?.src.src} />
 
@@ -315,11 +366,46 @@ const projectJsonLd: Array<Record<string, unknown>> = [
     )}
   </nav>
 
+  <button
+    type="button"
+    class="back-to-top"
+    id="backToTop"
+    aria-label="Voltar ao topo da página"
+    hidden
+  >
+    <span aria-hidden="true">↑</span>
+    <span>Topo</span>
+  </button>
+
   <script>
     import { copyText, showToast } from '../../scripts/client-utils';
 
     const prose = document.getElementById('projectProse');
     if (prose) {
+      // Links âncora # copiáveis nos títulos h2/h3 com id
+      prose.querySelectorAll<HTMLHeadingElement>('h2[id], h3[id]').forEach((heading) => {
+        if (heading.querySelector('.heading-anchor')) return;
+        const headingText = (heading.textContent ?? '').trim();
+        heading.classList.add('has-heading-anchor');
+
+        const anchor = document.createElement('a');
+        anchor.className = 'heading-anchor';
+        anchor.href = `#${heading.id}`;
+        anchor.textContent = '#';
+        anchor.setAttribute('aria-label', `Copiar link da seção: ${headingText}`);
+        anchor.title = 'Copiar link da seção';
+        anchor.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          const url = new URL(`#${heading.id}`, window.location.href).toString();
+          window.history.replaceState(null, '', `#${heading.id}`);
+          void copyText(url).then((ok) => {
+            showToast(ok ? 'Link da seção copiado' : 'Não foi possível copiar o link');
+          });
+        });
+
+        heading.appendChild(anchor);
+      });
+
       // Envolve tabelas em contêiner acessível com rolagem horizontal no celular
       prose.querySelectorAll('table').forEach((tbl) => {
         if (tbl.parentElement && tbl.parentElement.classList.contains('table-scroll')) return;
@@ -398,6 +484,83 @@ const projectJsonLd: Array<Record<string, unknown>> = [
         wrap.appendChild(bar);
         wrap.appendChild(pre);
       });
+    }
+
+    // Botões de cópia do bloco de conferência SHA-256
+    document.querySelectorAll<HTMLButtonElement>('[data-checksum-copy]').forEach((btn) => {
+      const defaultLabel = (btn.textContent ?? 'Copiar').trim();
+      let resetTimer: number | undefined;
+      btn.addEventListener('click', () => {
+        const value = btn.getAttribute('data-checksum-copy') ?? '';
+        if (!value) return;
+        const toastMsg = btn.getAttribute('data-checksum-toast') ?? 'Copiado';
+        void copyText(value).then((ok) => {
+          btn.textContent = ok ? 'copiado' : 'erro';
+          showToast(ok ? toastMsg : 'Não foi possível copiar automaticamente');
+          window.clearTimeout(resetTimer);
+          resetTimer = window.setTimeout(() => {
+            btn.textContent = defaultLabel;
+          }, 1600);
+        });
+      });
+    });
+
+    // Barra de progresso de leitura e botão "Voltar ao topo"
+    const progressWrap = document.getElementById('readingProgress');
+    const progressBar = document.getElementById('readingProgressBar');
+    const backToTopBtn = document.getElementById('backToTop');
+    const mainContent = document.getElementById('conteudo');
+
+    if (progressWrap || backToTopBtn) {
+      let scrollRaf: number | null = null;
+
+      const updateScrollUi = (): void => {
+        scrollRaf = null;
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+
+        if (progressWrap && progressBar) {
+          if (maxScroll > 160) {
+            const ratio = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+            progressWrap.classList.add('is-active');
+            progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+          } else {
+            progressWrap.classList.remove('is-active');
+            progressBar.style.transform = 'scaleX(0)';
+          }
+        }
+
+        if (backToTopBtn) {
+          const shouldShow = window.scrollY > 600;
+          if (shouldShow) {
+            backToTopBtn.hidden = false;
+            backToTopBtn.classList.add('is-visible');
+          } else {
+            backToTopBtn.classList.remove('is-visible');
+            backToTopBtn.hidden = true;
+          }
+        }
+      };
+
+      const scheduleScrollUi = (): void => {
+        if (scrollRaf !== null) return;
+        scrollRaf = window.requestAnimationFrame(updateScrollUi);
+      };
+
+      updateScrollUi();
+      window.addEventListener('scroll', scheduleScrollUi, { passive: true });
+      window.addEventListener('resize', scheduleScrollUi, { passive: true });
+
+      if (backToTopBtn) {
+        backToTopBtn.addEventListener('click', () => {
+          const reduced =
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+          if (mainContent) {
+            mainContent.focus({ preventScroll: true });
+          }
+        });
+      }
     }
   </script>
 </BaseLayout>
